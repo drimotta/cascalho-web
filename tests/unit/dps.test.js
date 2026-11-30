@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest'
-import { choose, chosen, contentOf, formTree, initialValues, isChoice, setIncluded } from '../../src/lib/dps.js'
+import { addRepeat, choose, chosen, contentOf, formTree, initialValues, isChoice, setIncluded } from '../../src/lib/dps.js'
 
 const leaf = (name, min = 1, max = 1) => ({ name, min, max, type: 'T', items: [] })
 const group = (name, items, min = 1) => ({ name, min, max: 1, type: 'TC', items })
@@ -14,7 +14,8 @@ const schema = {
     group('serv', [
       { choice: [leaf('cLocPrestacao'), leaf('cPaisPrestacao')], optional: false },
       group('comExt', [leaf('tpMoeda')], 0),
-      group('infoCompl', [leaf('xItemPed', 1, 99)], 0)
+      group('infoCompl', [leaf('xItemPed', 1, 99)], 0),
+      { ...group('gCobranca', [leaf('vCobranca')]), max: 20 }
     ]),
     group('valores', [group('vServPrest', [leaf('vReceb', 0), leaf('vServ')])])
   ])
@@ -33,7 +34,7 @@ describe('initialValues', () => {
   it('starts every required field empty, takes the first of a required choice, and no optional group', () => {
     expect(initialValues(formTree(schema))).toEqual({
       tpEmit: '',
-      serv: { cLocPrestacao: '' },
+      serv: { cLocPrestacao: '', gCobranca: [{ vCobranca: '' }] },
       valores: { vServPrest: {} }
     })
   })
@@ -65,6 +66,15 @@ describe('choices and optional elements', () => {
     const serv = {}
     setIncluded(infoCompl, serv, true)
     expect(serv).toEqual({ infoCompl: { xItemPed: [''] } })
+  })
+})
+
+describe('repeated groups', () => {
+  it('adds and removes one of a repeated group', () => {
+    const node = formTree(schema)[2].items[3]
+    const serv = initialValues(formTree(schema)[2].items)
+    addRepeat(node, serv)
+    expect(serv.gCobranca).toEqual([{ vCobranca: '' }, { vCobranca: '' }])
   })
 })
 

@@ -4,7 +4,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { choose, chosen, isChoice, setIncluded } from '../lib/dps.js'
+import { addRepeat, choose, chosen, isChoice, isRepeated, setIncluded } from '../lib/dps.js'
 
 const props = defineProps({
   node: { type: Object, required: true },
@@ -18,7 +18,7 @@ const path = computed(() => (isChoice(props.node) ? `${props.prefix}choice` : `$
 const optional = computed(() => !isChoice(props.node) && !props.required && props.node.min === 0)
 const present = computed(() => isChoice(props.node) || !optional.value || props.node.name in props.values)
 const leaf = computed(() => !isChoice(props.node) && props.node.items.length === 0)
-const repeated = computed(() => leaf.value && props.node.max > 1)
+const repeated = computed(() => !isChoice(props.node) && isRepeated(props.node))
 
 function list() {
   return props.values[props.node.name]
@@ -46,13 +46,17 @@ function list() {
         <span class="field-label">{{ node.name }}</span>
         <input :name="path" :value="values[node.name]" @input="values[node.name] = $event.target.value" />
       </label>
-      <div v-else-if="repeated" class="field dps-field dps-repeated">
+      <div v-else-if="repeated" class="field dps-repeated">
         <span class="field-label">{{ node.name }}</span>
         <div v-for="(item, i) in list()" :key="i" class="dps-repeated-item">
-          <input :name="`${path}[${i}]`" :value="item" @input="list()[i] = $event.target.value" />
-          <button v-if="list().length > node.min" type="button" class="secondary" @click="list().splice(i, 1)">{{ t('common.remove') }}</button>
+          <input v-if="leaf" :name="`${path}[${i}]`" :value="item" @input="list()[i] = $event.target.value" />
+          <fieldset v-else class="dps-group">
+            <legend>{{ node.name }} {{ i + 1 }}</legend>
+            <DpsElement v-for="(child, j) in node.items" :key="child.name ?? `choice${j}`" :node="child" :values="item" :prefix="`${path}[${i}]/`" />
+          </fieldset>
+          <button v-if="list().length > Math.max(node.min, 1)" type="button" class="secondary remove" @click="list().splice(i, 1)">{{ t('common.remove') }}</button>
         </div>
-        <button v-if="list().length < node.max" type="button" class="secondary add-another" @click="list().push('')">{{ t('statement.add_another') }}</button>
+        <button v-if="list().length < node.max" type="button" class="secondary add-another" @click="addRepeat(node, values)">{{ t('statement.add_another') }}</button>
       </div>
       <fieldset v-else class="dps-group">
         <legend>{{ node.name }}</legend>

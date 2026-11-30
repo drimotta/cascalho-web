@@ -6,7 +6,7 @@
 
 export const isChoice = (node) => Array.isArray(node.choice)
 const isLeaf = (node) => node.items.length === 0
-const isRepeated = (node) => node.max > 1
+export const isRepeated = (node) => node.max > 1
 
 // infDPS without what libnfse generates and what the server fills in
 // ("valores/vServPrest/vServ" is a path).
@@ -22,9 +22,12 @@ export function formTree(schema) {
   return prune(schema.infDPS.items, '')
 }
 
-function emptyOf(node) {
-  if (isLeaf(node)) return isRepeated(node) ? [''] : ''
-  return initialValues(node.items)
+const emptyOne = (node) => (isLeaf(node) ? '' : initialValues(node.items))
+const emptyOf = (node) => (isRepeated(node) ? [emptyOne(node)] : emptyOne(node))
+
+// One more of a repeated field or group.
+export function addRepeat(node, values) {
+  values[node.name].push(emptyOne(node))
 }
 
 // Every required field empty; the first element of a required choice.

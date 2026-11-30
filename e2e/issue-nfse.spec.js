@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// An NFS-e from the form to the RFB and back: the page asks the server for
+// the DPS, the agent signs it with the SoftHSM card and sends it, and the
+// server records the NFS-e.
+import { expect, test } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+const stack = () => JSON.parse(process.env.CASCALHO_E2E)
+
+test('issues an NFS-e through the web app, the server and the agent', async ({ page }) => {
+  const { web, email, password } = stack()
+  await page.goto(`${web}/`)
+  await expect(page).toHaveURL(/\/login/)
+  await page.locator('input[name=email]').fill(email)
+  await page.locator('input[name=password]').fill(password)
+  await page.locator('form button[type=submit]').click()
+  await expect(page).toHaveURL(/\/payments/)
+  await page.locator('select[name=locale]').selectOption('en-US')
+
+  // The identity of the card's CNPJ and a foreign payer.
+  await page.getByRole('link', { name: 'Identities' }).click()
+  await page.locator('button.create-new').click()
+  const identity = page.locator('.modal')
+  await identity.locator('input[name=name]').fill('Empresa Teste Ltda')
+  await identity.locator('textarea[name=address]').fill('Rua das Acácias, 10\nBelo Horizonte, MG')
+  await identity.locator('input[name=document]').fill('12.345.678/0001-95')
+  await identity.locator('input[name=municipal_registration]').fill('9876543001')
+  await identity.locator('input[name=municipality_code]').fill('3106200')
+  await identity.locator('button[type=submit]').click()
+  await expect(page.locator('tbody tr')).toHaveText([/Empresa Teste Ltda/])
+
+  await page.getByRole('link', { name: 'Payers' }).click()
+  await page.locator('button.create-new').click()
+  const payer = page.locator('.modal')
+  await payer.locator('input[name=name]').fill('Example Corp')
+  await payer.locator('input[name=country]').fill('US')
+  await payer.locator('select[name=document_kind]').selectOption('none')
+  await payer.locator('select[name=no_nif_reason]').selectOption('2')
+  await payer.locator('input[name=city]').fill('Austin')
+  await payer.locator('input[name=state_region]').fill('Texas')
+  await payer.locator('input[name=postal_code]').fill('78701')
+  await payer.locator('input[name=street]').fill('Main St')
+  await payer.locator('input[name=number]').fill('100')
+  await payer.locator('input[name=district]').fill('Downtown')
+  await payer.locator('select[name=language]').selectOption('en-US')
+  await payer.locator('button[type=submit]').click()
+  await expect(page.locator('tbody tr')).toHaveText([/Example Corp/])
+
+  // The NFS-e: amount, date, and the DPS fields of nfse-cli's example.
+  await page.getByRole('link', { name: 'New NFS-e' }).click()
+  await page.locator('input[name=amount]').fill('5500')
+  await page.locator('input[name=competence]').fill('2026-11-01')
+  const fields = {
+    tpEmit: '1', finNFSe: '0', indDest: '0',
+    'serv/locPrest/cLocPrestacao': '3106200',
+    'serv/cServ/cTribNac': '010101', 'serv/cServ/xDescServ': 'Software engineering'
+  }
+  await page.locator('input[name="serv/cServ/cTribMun/include"]').check()
+  fields['serv/cServ/cTribMun'] = '001'
+  await page.locator('input[name="serv/cServ/cNBS/include"]').check()
+  fields['serv/cServ/cNBS'] = '115011000'
+  await page.locator('input[name="serv/comExt/include"]').check()
+  Object.assign(fields, {
+    'serv/comExt/mdPrestacao': '4', 'serv/comExt/vincPrest': '0', 'serv/comExt/tpMoeda': '840',
+    'serv/comExt/mecAFComexP': '01', 'serv/comExt/mecAFComexT': '01', 'serv/comExt/movTempBens': '1',
+    'serv/comExt/mdic': '1',
+    'valores/trib/tribMun/tribISSQN': '3'
+  })
+  await page.locator('input[name="valores/trib/tribMun/cPaisResult/include"]').check()
+  fields['valores/trib/tribMun/cPaisResult'] = 'US'
+  fields['valores/trib/tribMun/tpRetISSQN'] = '1'
+  for (const [name, value] of Object.entries(fields)) await page.locator(`input[name="${name}"]`).fill(value)
+  await totals(page)
+  await ibsCbs(page)
+
+  await page.locator('button.preview').click()
+  const preview = page.locator('.modal')
+  await expect(preview).toContainText('Example Corp')
+  await expect(preview).toContainText('5500.00')
+  await preview.locator('button.submit').click()
+
+  await expect(page.locator('.outcome')).toContainText('NFS-e issued: key 31062002123456780001950000000000012261100000000170.')
+  const danfse = await page.request.get(web + await page.locator('a.danfse').getAttribute('href'))
+  expect(await danfse.text()).toBe('%PDF-1.4 e2e')
+
+  // The agent asked once, for the identity's own certificate.
+  const dialogs = readFileSync(stack().dialogs, 'utf8').trim().split('\n').map((l) => l.split('\t')[0])
+  expect(dialogs.filter((d) => d === 'pick')).toHaveLength(1)
+
+  await page.getByRole('link', { name: 'Payments' }).click()
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await expect(page.locator('tbody tr')).toContainText('Missing invoice')
+  await expect(page.locator('tbody tr')).toContainText('Authorized')
+})
+
+// The federal, state and municipal tax totals: the vTotTrib choice.
+async function totals(page) {
+  const choice = page.locator('select[name="valores/trib/totTrib/choice"]')
+  await choice.selectOption('vTotTrib')
+  for (const n of ['vTotTribFed', 'vTotTribEst', 'vTotTribMun']) {
+    await page.locator(`input[name="valores/trib/totTrib/vTotTrib/${n}"]`).fill('0')
+  }
+}
+
+async function ibsCbs(page) {
+  await page.locator('input[name="IBSCBS/include"]').check()
+  await page.locator('input[name="IBSCBS/indFinal/include"]').check()
+  await page.locator('input[name="IBSCBS/indFinal"]').fill('0')
+  await page.locator('input[name="IBSCBS/cIndOp/include"]').check()
+  await page.locator('input[name="IBSCBS/cIndOp"]').fill('100502')
+  await page.locator('input[name="IBSCBS/valores/trib/CST"]').fill('000')
+  await page.locator('input[name="IBSCBS/valores/trib/cClassTrib"]').fill('000001')
+}
