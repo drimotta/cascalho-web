@@ -1,0 +1,22 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / 0.45);
+  display: grid;
+  place-items: center;
+  padding: var(--space);
+  z-index: 10;
+}
+.modal {
+  background: var(--surface);
+  border-radius: var(--radius);
+  width: min(44rem, 100%);
+  max-height: calc(100vh - 2 * var(--space));
+  display: flex;
+  flex-direction: column;
+}
+.modal-header { display: flex; justify-content: space-between; align-items: center; padding: var(--space); border-bottom: 1px solid var(--border); }
+.modal-close { background: none; border: none; font-size: 1.4rem; line-height: 1; }
+.modal-body { padding: var(--space); overflow-y: auto; }
+.modal-footer { display: flex; gap: 0.5rem; justify-content: flex-end; padding: var(--space); border-top: 1px solid var(--border); }

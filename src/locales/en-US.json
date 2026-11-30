@@ -1,0 +1,202 @@
+{
+  "app": {
+    "name": "Cascalho"
+  },
+  "nav": {
+    "new_invoice": "New invoice",
+    "new_statement": "New NFS-e",
+    "payments": "Payments",
+    "identities": "Identities",
+    "payers": "Payers",
+    "sign_out": "Sign out",
+    "language": "Language",
+    "menu": "Menu"
+  },
+  "login": {
+    "title": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in"
+  },
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "edit": "Edit",
+    "create_new": "+ Create new",
+    "loading": "Loading…",
+    "none": "None",
+    "all": "All",
+    "choose": "Choose…",
+    "unreachable": "The server cannot be reached.",
+    "saved": "Saved.",
+    "remove": "Remove"
+  },
+  "identity": {
+    "title": "Identities",
+    "new": "New identity",
+    "name": "Company name",
+    "address": "Address (one line each)",
+    "document": "CNPJ",
+    "municipal_registration": "Municipal registration (IM)",
+    "municipality_code": "Municipality IBGE code",
+    "simples_nacional": "Simples Nacional",
+    "simples_nacional_options": {
+      "1": "Not opting",
+      "2": "MEI",
+      "3": "ME/EPP"
+    },
+    "special_regime": "Special tax regime",
+    "special_regime_options": {
+      "0": "None",
+      "1": "Cooperative act",
+      "2": "Estimate",
+      "3": "Municipal microenterprise",
+      "4": "Notary or registrar",
+      "5": "Self-employed professional",
+      "6": "Professional partnership"
+    },
+    "logo": "Logo (SVG)",
+    "banking": "Banking",
+    "banking_fields": {
+      "holder": "Holder",
+      "location": "Location",
+      "bank": "Bank",
+      "bank_address": "Bank address",
+      "swift": "SWIFT",
+      "iban": "IBAN",
+      "routing": "Routing",
+      "branch": "Branch",
+      "account": "Account"
+    }
+  },
+  "payer": {
+    "title": "Payers",
+    "new": "New payer",
+    "name": "Name",
+    "document_kind": "Document",
+    "document_kinds": {
+      "cnpj": "CNPJ",
+      "cpf": "CPF",
+      "nif": "NIF (foreign tax id)",
+      "none": "No NIF"
+    },
+    "document": "Document number",
+    "no_nif_reason": "Why there is no NIF",
+    "no_nif_reasons": {
+      "0": "Not given at origin",
+      "1": "Exempt from NIF",
+      "2": "Not required"
+    },
+    "country": "Country (2-letter code)",
+    "municipality_code": "Municipality IBGE code",
+    "postal_code": "Postal code",
+    "city": "City",
+    "state_region": "State / region",
+    "street": "Street",
+    "number": "Number",
+    "complement": "Complement",
+    "district": "District",
+    "phone": "Phone",
+    "email": "Email",
+    "language": "Invoice language"
+  },
+  "languages": {
+    "pt-BR": "Portuguese (Brazil)",
+    "en-US": "English (US)",
+    "es-LA": "Spanish (Latin America)"
+  },
+  "invoice": {
+    "title": "New invoice",
+    "identity": "Identity",
+    "payer": "Payer",
+    "currency": "Currency",
+    "due_on": "Due date",
+    "items": "Items",
+    "description": "Description",
+    "unit_price": "Unit price",
+    "quantity": "Quantity",
+    "discount": "Discount (optional)",
+    "add_item": "+ Add item",
+    "remove_item": "Remove",
+    "total": "Total",
+    "notes": "Notes",
+    "create": "Create invoice",
+    "created": "Invoice #{number} created.",
+    "download": "Download PDF"
+  },
+  "statement": {
+    "title": "New NFS-e",
+    "link_invoice": "Link to an invoice (same payment)",
+    "reuse": "Reuse an earlier NFS-e",
+    "amount": "Service amount (R$)",
+    "competence": "Competence date",
+    "dps_fields": "DPS fields",
+    "dps_fields_reused": "The fields come from the reused NFS-e; fill in only what changes.",
+    "add_optional": "Include {name}",
+    "choose_one": "One of",
+    "preview": "Preview",
+    "preview_title": "Check before signing",
+    "summary": {
+      "number": "DPS",
+      "taker": "Payer",
+      "amount": "Amount",
+      "competence": "Competence",
+      "description": "Service"
+    },
+    "submit": "Sign and issue",
+    "signing": "Confirm in the agent and type your PIN…",
+    "outcomes": {
+      "authorized": "NFS-e issued: key {key}.",
+      "rejected": "The RFB rejected the DPS:",
+      "unknown": "It is not known whether the NFS-e was issued. Look it up before issuing another."
+    },
+    "look_up": "Look it up at the RFB",
+    "pending": "NFS-e {dps} of this identity has an unknown outcome.",
+    "recovered": "Outcomes recovered from the agent: {list}.",
+    "danfse": "Download DANFSe",
+    "errors": {
+      "agent_not_running": "The agent is not running on this computer. Start nfse-agent and try again.",
+      "pin": "Wrong PIN.",
+      "pin_locked": "The PIN is locked. Unlock the card with its PUK.",
+      "certificate_mismatch": "The certificate you chose is not this identity's CNPJ.",
+      "token": "A problem with the card or the certificate. Check that the card is inserted and valid.",
+      "cancelled": "Signing cancelled.",
+      "network": "The RFB cannot be reached.",
+      "other": "Agent error: {message}"
+    },
+    "add_another": "+ Add another",
+    "invoice_option": "Invoice #{number} (due {date})",
+    "reuse_option": "NFS-e {number}: {payer}, competence {competence}"
+  },
+  "payments": {
+    "title": "Payments",
+    "month": "Month",
+    "identity": "Identity",
+    "payer": "Payer",
+    "status": "Status",
+    "date": "Date",
+    "invoice": "Invoice",
+    "nfse": "NFS-e",
+    "actions": "Actions",
+    "details": "Details",
+    "combine": "Combine",
+    "combine_title": "Pick the other half",
+    "empty": "No payments.",
+    "statuses": {
+      "complete": "Complete",
+      "missing_invoice": "Missing invoice",
+      "missing_nfse": "Missing NFS-e"
+    },
+    "invoice_number": "Invoice #{number}",
+    "statement_status": {
+      "built": "Built",
+      "sent": "Sent",
+      "authorized": "Authorized",
+      "rejected": "Rejected",
+      "unknown": "Unknown outcome"
+    },
+    "no_candidates": "No other payment of this identity and payer to combine with.",
+    "key": "Access key"
+  }
+}

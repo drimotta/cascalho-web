@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* Every style of the app lives in these files, so a design round can
+   replace them without touching a component. */
+@import './tokens.css';
+@import './base.css';
+@import './layout.css';
+@import './forms.css';
+@import './tables.css';
+@import './modal.css';

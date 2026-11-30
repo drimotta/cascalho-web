@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '../../src/lib/api.js'
+import { AgentError } from '../../src/lib/agent.js'
+import { fakeApi, flushPromises, identity, mountView, payer } from './helpers.js'
+
+const services = vi.hoisted(() => ({ api: null, agent: { name: 'agent' } }))
+vi.mock('../../src/services.js', () => services)
+const issuing = vi.hoisted(() => ({ issue: null, settle: null, recover: null }))
+vi.mock('../../src/lib/issuing.js', () => issuing)
+
+import StatementNewView from '../../src/views/StatementNewView.vue'
+
+const leaf = (name, min = 1) => ({ name, min, max: 1, type: 'T', items: [] })
+const schema = {
+  environment: 'staging',
+  generated: ['nDPS'],
+  filled: ['dCompet', 'valores/vServPrest/vServ'],
+  infDPS: { name: 'infDPS', min: 1, max: 1, type: 'T', items: [
+    leaf('nDPS'), leaf('dCompet'), leaf('tpEmit'),
+    { name: 'serv', min: 1, max: 1, type: 'T', items: [
+      { choice: [leaf('cLocPrestacao'), leaf('cPaisPrestacao')], optional: false },
+      { name: 'comExt', min: 0, max: 1, type: 'T', items: [leaf('tpMoeda')] }
+    ] }
+  ] }
+}
+
+const built = { id: 7, dps_id: 'DPS7', status: 'built', environment: 'staging', xml: '<DPS/>',
+  summary: { n_dps: '1130120000', taker_name: 'Example Corp', amount: '5500.00', competence: '2026-11-01', description: 'Software' } }
+
+let posted
+function api(extra = {}) {
+  posted = []
+  return fakeApi({
+    'GET /dps_schema': schema,
+    'GET /identities': { identities: [identity(1, 'Drimotta')] },
+    'GET /payers': { payers: [payer(5, 'Example Corp')] },
+    'GET /payments': { payments: [{ id: 10, status: 'missing_nfse', identity: { id: 1 }, payer: { id: 5 }, invoice: { id: 3, number: 12, due_on: '2026-12-10' } }] },
+    'GET /fiscal_statements': { fiscal_statements: [{ id: 2, dps_id: 'DPS2', status: 'authorized', competence: '2026-10-01', amount: '5000.00', nfse_number: 11, payer: { id: 5, name: 'Example Corp' } }] },
+    'POST /fiscal_statements': (body) => { posted.push(body); return { fiscal_statement: built } },
+    'DELETE /fiscal_statements/7': null,
+    ...extra
+  })
+}
+
+async function fillAndPreview(wrapper) {
+  await wrapper.find('input[name=amount]').setValue('5500')
+  await wrapper.find('input[name=competence]').setValue('2026-11-01')
+  await wrapper.find('input[name="tpEmit"]').setValue('1')
+  await wrapper.find('input[name="serv/cLocPrestacao"]').setValue('3106200')
+  await wrapper.find('form.statement').trigger('submit')
+  await flushPromises()
+}
+
+describe('a new NFS-e', () => {
+  beforeEach(() => {
+    services.api = api()
+    issuing.recover = vi.fn().mockResolvedValue([])
+    issuing.issue = vi.fn()
+    issuing.settle = vi.fn()
+  })
+
+  it('asks for the DPS fields the server does not fill in; amount and date start empty', async () => {
+    const { wrapper } = await mountView(StatementNewView)
+    expect(wrapper.find('input[name=amount]').element.value).toBe('')
+    expect(wrapper.find('input[name=competence]').element.value).toBe('')
+    expect(wrapper.find('input[name="tpEmit"]').exists()).toBe(true)
+    expect(wrapper.find('input[name="nDPS"]').exists()).toBe(false)
+    expect(wrapper.find('input[name="dCompet"]').exists()).toBe(false)
+    expect(wrapper.find('input[name="serv/comExt/tpMoeda"]').exists()).toBe(false)
+    await wrapper.find('input[name="serv/comExt/include"]').setValue(true)
+    expect(wrapper.find('input[name="serv/comExt/tpMoeda"]').exists()).toBe(true)
+    await wrapper.find('select[name="serv/choice"]').setValue('cPaisPrestacao')
+    expect(wrapper.find('input[name="serv/cPaisPrestacao"]').exists()).toBe(true)
+  })
+
+  it('records what the agent journal kept from an earlier visit', async () => {
+    issuing.recover = vi.fn().mockResolvedValue(['DPS5'])
+    const { wrapper } = await mountView(StatementNewView)
+    expect(issuing.recover).toHaveBeenCalledWith({ api: services.api, agent: services.agent })
+    expect(wrapper.text()).toContain('DPS5')
+  })
+
+  it('builds the DPS and previews what it says', async () => {
+    const { wrapper } = await mountView(StatementNewView)
+    await fillAndPreview(wrapper)
+    expect(posted[0]).toEqual({ identity_id: 1, payer_id: 5, amount: '5500.00', competence: '2026-11-01',
+      content: { tpEmit: '1', serv: { cLocPrestacao: '3106200' } } })
+    const modal = wrapper.find('.modal')
+    expect(modal.text()).toContain('Example Corp')
+    expect(modal.text()).toContain('5500.00')
+    expect(modal.text()).toContain('Software')
+  })
+
+  it('links an invoice of the same parties, or reuses an earlier NFS-e', async () => {
+    const { wrapper } = await mountView(StatementNewView)
+    await wrapper.find('input[name=link_invoice]').setValue(true)
+    await wrapper.find('select[name=invoice_id]').setValue('3')
+    await wrapper.find('input[name=reuse]').setValue(true)
+    await wrapper.find('select[name=reuse_id]').setValue('2')
+    expect(wrapper.text()).toContain('fill in only what changes')
+    await wrapper.find('input[name=amount]').setValue('6000')
+    await wrapper.find('input[name=competence]').setValue('2026-12-01')
+    await wrapper.find('form.statement').trigger('submit')
+    await flushPromises()
+    expect(posted[0]).toEqual({ identity_id: 1, payer_id: 5, amount: '6000.00', competence: '2026-12-01',
+      invoice_id: 3, reuse_id: 2, content: {} })
+  })
+
+  it('discards the built DPS when the preview is cancelled', async () => {
+    const { wrapper } = await mountView(StatementNewView)
+    await fillAndPreview(wrapper)
+    await wrapper.find('.modal button.cancel').trigger('click')
+    await flushPromises()
+    expect(services.api.delete).toHaveBeenCalledWith('/fiscal_statements/7')
+    expect(wrapper.find('.modal').exists()).toBe(false)
+  })
+
+  it('issues through the agent and shows the key and the DANFSe', async () => {
+    issuing.issue = vi.fn().mockResolvedValue({ outcome: 'authorized', messages: [], statement: { ...built, status: 'authorized', chave_acesso: 'KEY1' } })
+    const { wrapper } = await mountView(StatementNewView)
+    await fillAndPreview(wrapper)
+    await wrapper.find('.modal button.submit').trigger('click')
+    await flushPromises()
+    expect(issuing.issue).toHaveBeenCalledWith({ api: services.api, agent: services.agent, statement: built })
+    expect(wrapper.text()).toContain('NFS-e issued: key KEY1.')
+    expect(wrapper.find('a.danfse').attributes('href')).toBe('/api/fiscal_statements/7/danfse')
+  })
+
+  for (const [code, message] of [
+    ['agent_not_running', 'The agent is not running on this computer.'],
+    ['pin', 'Wrong PIN.'],
+    ['certificate_mismatch', 'The certificate you chose is not this identity\'s CNPJ.'],
+    ['token', 'A problem with the card or the certificate.']
+  ]) {
+    it(`explains a ${code} error and lets the same DPS be tried again`, async () => {
+      issuing.issue = vi.fn().mockRejectedValue(new AgentError(code, 'x'))
+      const { wrapper } = await mountView(StatementNewView)
+      await fillAndPreview(wrapper)
+      await wrapper.find('.modal button.submit').trigger('click')
+      await flushPromises()
+      expect(wrapper.find('.modal [role=alert]').text()).toContain(message)
+      expect(wrapper.find('.modal button.submit').exists()).toBe(true)
+    })
+  }
+
+  it('shows the RFB\'s reasons for a rejection', async () => {
+    issuing.issue = vi.fn().mockResolvedValue({ outcome: 'rejected', messages: ['E0014 duplicated DPS'], statement: null })
+    const { wrapper } = await mountView(StatementNewView)
+    await fillAndPreview(wrapper)
+    await wrapper.find('.modal button.submit').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('The RFB rejected the DPS:')
+    expect(wrapper.text()).toContain('E0014 duplicated DPS')
+  })
+
+  it('looks up an unknown outcome at the RFB', async () => {
+    issuing.issue = vi.fn().mockResolvedValue({ outcome: 'unknown', messages: [], statement: null })
+    issuing.settle = vi.fn().mockResolvedValue({ outcome: 'authorized', messages: [], statement: { ...built, chave_acesso: 'KEY2' } })
+    const { wrapper } = await mountView(StatementNewView)
+    await fillAndPreview(wrapper)
+    await wrapper.find('.modal button.submit').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('It is not known whether the NFS-e was issued.')
+    await wrapper.find('button.look-up').trigger('click')
+    await flushPromises()
+    expect(issuing.settle).toHaveBeenCalledWith({ api: services.api, agent: services.agent, statement: built })
+    expect(wrapper.text()).toContain('NFS-e issued: key KEY2.')
+  })
+
+  it('offers the lookup when an earlier NFS-e of the identity is pending', async () => {
+    const pending = { id: 6, dps_id: 'DPS6', status: 'unknown', environment: 'staging' }
+    services.api = api({
+      'POST /fiscal_statements': new ApiError(409, 'outcome_pending', 'Pending.', {}, { dps_id: 'DPS6' }),
+      'GET /fiscal_statements': { fiscal_statements: [pending] }
+    })
+    issuing.settle = vi.fn().mockResolvedValue({ outcome: 'rejected', messages: ['E1'], statement: null })
+    const { wrapper } = await mountView(StatementNewView)
+    await fillAndPreview(wrapper)
+    expect(wrapper.text()).toContain('NFS-e DPS6 of this identity has an unknown outcome.')
+    await wrapper.find('button.look-up').trigger('click')
+    await flushPromises()
+    expect(issuing.settle).toHaveBeenCalledWith({ api: services.api, agent: services.agent, statement: pending })
+  })
+})

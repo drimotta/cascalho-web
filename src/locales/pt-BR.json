@@ -1,0 +1,202 @@
+{
+  "app": {
+    "name": "Cascalho"
+  },
+  "nav": {
+    "new_invoice": "Nova fatura",
+    "new_statement": "Nova NFS-e",
+    "payments": "Pagamentos",
+    "identities": "Identidades",
+    "payers": "Tomadores",
+    "sign_out": "Sair",
+    "language": "Idioma",
+    "menu": "Menu"
+  },
+  "login": {
+    "title": "Entrar",
+    "email": "E-mail",
+    "password": "Senha",
+    "submit": "Entrar"
+  },
+  "common": {
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "edit": "Editar",
+    "create_new": "+ Criar novo",
+    "loading": "Carregando…",
+    "none": "Nenhum",
+    "all": "Todos",
+    "choose": "Escolha…",
+    "unreachable": "Não foi possível falar com o servidor.",
+    "saved": "Salvo.",
+    "remove": "Remover"
+  },
+  "identity": {
+    "title": "Identidades",
+    "new": "Nova identidade",
+    "name": "Nome da empresa",
+    "address": "Endereço (uma linha por vez)",
+    "document": "CNPJ",
+    "municipal_registration": "Inscrição municipal",
+    "municipality_code": "Código IBGE do município",
+    "simples_nacional": "Simples Nacional",
+    "simples_nacional_options": {
+      "1": "Não optante",
+      "2": "MEI",
+      "3": "ME/EPP"
+    },
+    "special_regime": "Regime especial de tributação",
+    "special_regime_options": {
+      "0": "Nenhum",
+      "1": "Ato cooperado",
+      "2": "Estimativa",
+      "3": "Microempresa municipal",
+      "4": "Notário ou registrador",
+      "5": "Profissional autônomo",
+      "6": "Sociedade de profissionais"
+    },
+    "logo": "Logotipo (SVG)",
+    "banking": "Dados bancários",
+    "banking_fields": {
+      "holder": "Titular",
+      "location": "Localização",
+      "bank": "Banco",
+      "bank_address": "Endereço do banco",
+      "swift": "SWIFT",
+      "iban": "IBAN",
+      "routing": "Routing",
+      "branch": "Agência",
+      "account": "Conta"
+    }
+  },
+  "payer": {
+    "title": "Tomadores",
+    "new": "Novo tomador",
+    "name": "Nome",
+    "document_kind": "Documento",
+    "document_kinds": {
+      "cnpj": "CNPJ",
+      "cpf": "CPF",
+      "nif": "NIF (estrangeiro)",
+      "none": "Sem NIF"
+    },
+    "document": "Número do documento",
+    "no_nif_reason": "Motivo de não informar o NIF",
+    "no_nif_reasons": {
+      "0": "Não informado na origem",
+      "1": "Dispensado do NIF",
+      "2": "Não exigido"
+    },
+    "country": "País (código de 2 letras)",
+    "municipality_code": "Código IBGE do município",
+    "postal_code": "CEP / código postal",
+    "city": "Cidade",
+    "state_region": "Estado / região",
+    "street": "Logradouro",
+    "number": "Número",
+    "complement": "Complemento",
+    "district": "Bairro",
+    "phone": "Telefone",
+    "email": "E-mail",
+    "language": "Idioma da fatura"
+  },
+  "languages": {
+    "pt-BR": "Português (Brasil)",
+    "en-US": "Inglês (EUA)",
+    "es-LA": "Espanhol (América Latina)"
+  },
+  "invoice": {
+    "title": "Nova fatura",
+    "identity": "Identidade",
+    "payer": "Tomador",
+    "currency": "Moeda",
+    "due_on": "Vencimento",
+    "items": "Itens",
+    "description": "Descrição",
+    "unit_price": "Preço unitário",
+    "quantity": "Quantidade",
+    "discount": "Desconto (opcional)",
+    "add_item": "+ Adicionar item",
+    "remove_item": "Remover",
+    "total": "Total",
+    "notes": "Observações",
+    "create": "Criar fatura",
+    "created": "Fatura nº {number} criada.",
+    "download": "Baixar PDF"
+  },
+  "statement": {
+    "title": "Nova NFS-e",
+    "link_invoice": "Ligar a uma fatura (mesmo pagamento)",
+    "reuse": "Reaproveitar uma NFS-e anterior",
+    "amount": "Valor do serviço (R$)",
+    "competence": "Competência",
+    "dps_fields": "Campos da DPS",
+    "dps_fields_reused": "Os campos vêm da NFS-e reaproveitada; preencha só o que muda.",
+    "add_optional": "Incluir {name}",
+    "choose_one": "Um de",
+    "preview": "Pré-visualizar",
+    "preview_title": "Confira antes de assinar",
+    "summary": {
+      "number": "DPS",
+      "taker": "Tomador",
+      "amount": "Valor",
+      "competence": "Competência",
+      "description": "Serviço"
+    },
+    "submit": "Assinar e emitir",
+    "signing": "Confirme no agente e digite o PIN…",
+    "outcomes": {
+      "authorized": "NFS-e emitida: chave {key}.",
+      "rejected": "A Receita rejeitou a DPS:",
+      "unknown": "Não se sabe se a NFS-e foi emitida. Consulte antes de emitir outra."
+    },
+    "look_up": "Consultar na Receita",
+    "pending": "A NFS-e {dps} desta identidade tem resultado desconhecido.",
+    "recovered": "Resultados recuperados do agente: {list}.",
+    "danfse": "Baixar DANFSe",
+    "errors": {
+      "agent_not_running": "O agente não está rodando neste computador. Abra o nfse-agent e tente de novo.",
+      "pin": "PIN incorreto.",
+      "pin_locked": "O PIN está bloqueado. Desbloqueie o cartão com o PUK.",
+      "certificate_mismatch": "O certificado escolhido não é do CNPJ desta identidade.",
+      "token": "Problema com o cartão ou o certificado. Confira se o cartão está inserido e válido.",
+      "cancelled": "Assinatura cancelada.",
+      "network": "Não foi possível falar com a Receita.",
+      "other": "Erro do agente: {message}"
+    },
+    "add_another": "+ Adicionar outro",
+    "invoice_option": "Fatura nº {number} (vencimento {date})",
+    "reuse_option": "NFS-e {number}: {payer}, competência {competence}"
+  },
+  "payments": {
+    "title": "Pagamentos",
+    "month": "Mês",
+    "identity": "Identidade",
+    "payer": "Tomador",
+    "status": "Situação",
+    "date": "Data",
+    "invoice": "Fatura",
+    "nfse": "NFS-e",
+    "actions": "Ações",
+    "details": "Detalhes",
+    "combine": "Combinar",
+    "combine_title": "Escolha a outra metade",
+    "empty": "Nenhum pagamento.",
+    "statuses": {
+      "complete": "Completo",
+      "missing_invoice": "Falta a fatura",
+      "missing_nfse": "Falta a NFS-e"
+    },
+    "invoice_number": "Fatura nº {number}",
+    "statement_status": {
+      "built": "Gerada",
+      "sent": "Enviada",
+      "authorized": "Autorizada",
+      "rejected": "Rejeitada",
+      "unknown": "Resultado desconhecido"
+    },
+    "no_candidates": "Nenhum outro pagamento desta identidade e deste tomador para combinar.",
+    "key": "Chave de acesso"
+  }
+}

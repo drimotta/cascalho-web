@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+form { display: flex; flex-direction: column; gap: var(--space); max-width: 44rem; }
+form.filters { flex-direction: row; flex-wrap: wrap; max-width: none; margin-bottom: var(--space); }
+
+.field { display: flex; flex-direction: column; gap: 0.25rem; }
+.field-label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+.field-error, .form-error { color: var(--danger); font-size: 0.85rem; margin: 0; }
+.field.invalid input, .field.invalid select, .field.invalid textarea { border-color: var(--danger); }
+
+input, select, textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.4rem 0.55rem;
+}
+input[type='checkbox'], input[type='radio'] { padding: 0; }
+textarea { resize: vertical; }
+
+button {
+  font: inherit;
+  border-radius: var(--radius);
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+button:disabled { opacity: 0.6; cursor: default; }
+form > button.primary { align-self: flex-start; }
+
+fieldset {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space) * 0.75);
+}
+legend { font-weight: 600; padding: 0 0.25rem; }
+
+.form-actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+.check, .choice { display: flex; align-items: center; gap: 0.5rem; }
+
+.entity-picker-row { display: flex; gap: 0.5rem; align-items: center; }
+.entity-only { font-weight: 600; }
+.entity-none { color: var(--text-muted); }
+
+.item {
+  display: grid;
+  grid-template-columns: 2fr 1fr 0.6fr 1fr auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+.total { font-size: 1.1rem; font-weight: 600; margin: 0; }
+
+.dps-group, .dps-choice { background: var(--bg); }
+.dps-include { display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.9rem; }
+.dps-field .field-label, .dps-group > legend, .dps-choice option { font-family: var(--font-mono); }
+.dps-repeated-item { display: flex; gap: 0.5rem; }
+
+@media (max-width: 40rem) {
+  .item { grid-template-columns: 1fr 1fr; }
+}

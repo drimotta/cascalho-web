@@ -1,0 +1,30 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--bg);
+  line-height: 1.45;
+}
+
+h1 { font-size: 1.5rem; margin: 0 0 var(--space); }
+h2 { font-size: 1.2rem; margin: 0; }
+h3 { font-size: 1.05rem; margin: var(--space) 0 calc(var(--space) / 2); }
+a { color: var(--accent); }
+
+.notice {
+  padding: calc(var(--space) * 0.75);
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  margin: 0 0 var(--space);
+}
+.notice.warning, .notice.outcome.unknown { background: var(--warning-bg); }
+.notice.success, .notice.outcome.authorized { background: var(--success-bg); }
+.notice.outcome.rejected { border-color: var(--danger); }
+.notice p { margin: 0 0 calc(var(--space) / 2); }
+
+.empty, .hint { color: var(--text-muted); }
+.messages { margin: 0; padding-left: 1.2rem; font-family: var(--font-mono); }
