@@ -48,6 +48,14 @@ describe('api', () => {
     expect(error.code).toBe('unreachable')
   })
 
+  it('reports a reply that is not JSON, like a proxy 502 page, as unreachable', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>502 Bad Gateway</html>', { status: 502, headers: { 'Content-Type': 'text/html' } })))
+    const error = await api.post('/session', {}).catch((e) => e)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.status).toBe(502)
+    expect(error.code).toBe('unreachable')
+  })
+
   it('builds query strings without empty filters', async () => {
     const fetch = respond(200, { payments: [] })
     vi.stubGlobal('fetch', fetch)

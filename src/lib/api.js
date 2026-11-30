@@ -46,7 +46,13 @@ async function request(method, path, body, { query, locale } = {}) {
     throw new ApiError(0, 'unreachable', 'unreachable')
   }
   const text = await response.text()
-  const json = text ? JSON.parse(text) : null
+  let json = null
+  try {
+    json = text ? JSON.parse(text) : null
+  } catch {
+    // Not the API answering: a proxy error page such as nginx's 502.
+    throw new ApiError(response.status, 'unreachable', 'unreachable')
+  }
   if (!response.ok) {
     const { code = 'error', message = response.statusText, fields = {}, ...details } = json?.error ?? {}
     throw new ApiError(response.status, code, message, fields, details)
