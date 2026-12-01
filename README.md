@@ -55,6 +55,11 @@ the date it was `retrieved`:
 | `indop.json` | cIndOp | NFS-e Anexo C, indicador de operação |
 | `cst.json`, `cclasstrib.json` | CST, CSTReg, cClassTrib, cClassTribReg | RFB open data (calculadora de tributos) |
 
+cTribMun is each municipality's own code, and the NFS-e Nacional has no API
+that lists them, so the field offers the codes the identity's NFS-e took
+before for the same cTribNac (`GET /api/municipal_service_codes`, named by
+the municipality's xTribMun) and takes a new three-digit code typed in full.
+
 Countries (cPais, cPaisPrestacao, cPaisResult) are named by the browser in
 the page language. `make code-tables` downloads them all again
 (`scripts/code-tables/fetch.js`); when gov.br/nfse publishes a new version of

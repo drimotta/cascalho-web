@@ -237,6 +237,7 @@
   },
   "combobox": {
     "type_more": "Type at least {n} letters of the name, or the code",
-    "nothing": "Nothing matches"
+    "nothing": "Nothing matches",
+    "new_code": "A new code: {code}"
   }
 }

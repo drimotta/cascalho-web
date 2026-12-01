@@ -55,6 +55,13 @@ describe('the tables', () => {
   })
 })
 
+describe('an entry without a name', () => {
+  it('is its code', () => {
+    expect(entryText({ code: '007', name: '' })).toBe('007')
+    expect(entryText({ code: '007', name: '', detail: 'Belo Horizonte' })).toBe('007 (Belo Horizonte)')
+  })
+})
+
 describe('searching a table', () => {
   const towns = [
     { code: '3106200', name: 'Belo Horizonte', detail: 'MG' },

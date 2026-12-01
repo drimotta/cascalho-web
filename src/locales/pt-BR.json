@@ -237,6 +237,7 @@
   },
   "combobox": {
     "type_more": "Digite ao menos {n} letras do nome, ou o código",
-    "nothing": "Nada encontrado"
+    "nothing": "Nada encontrado",
+    "new_code": "Código novo: {code}"
   }
 }

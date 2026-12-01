@@ -7,7 +7,7 @@ import CodeCombobox from '../../src/components/CodeCombobox.vue'
 import { loadTable } from '../../src/lib/code-tables.js'
 
 async function render(props = {}, locale = 'en-US') {
-  await loadTable(props.table ?? 'municipalities', locale)
+  if (props.table !== null) await loadTable(props.table ?? 'municipalities', locale)
   const wrapper = mount(CodeCombobox, {
     props: { table: 'municipalities', modelValue: '', id: 'city', name: 'city', ...props },
     attachTo: document.body,
@@ -135,6 +135,46 @@ describe('a code combobox', () => {
     expect(options(wrapper)).toEqual(['Estados Unidos — US'])
     await wrapper.find('input').setValue('a')
     expect(wrapper.find('.combobox-status').text()).toBe('Digite ao menos 3 letras do nome, ou o código')
+    wrapper.unmount()
+  })
+
+  it('takes its suggestions from a list it is given, all of them as soon as it has focus', async () => {
+    const list = [{ code: '001', name: 'Desenvolvimento de software', detail: 'Belo Horizonte' }, { code: '002', name: 'Suporte' }]
+    const wrapper = await render({ table: null, options: list, accept: /^\d{3}$/ })
+    const input = wrapper.find('input')
+    await input.trigger('focus')
+    expect(options(wrapper)).toEqual(['Desenvolvimento de software (Belo Horizonte) — 001', 'Suporte — 002'])
+    await input.setValue('supo')
+    expect(options(wrapper)).toEqual(['Suporte — 002'])
+    await wrapper.find('[role=option]').trigger('mousedown')
+    expect(picked(wrapper)).toEqual(['002'])
+    wrapper.unmount()
+  })
+
+  it('takes a new code it accepts, typed in full', async () => {
+    const wrapper = await render({ table: null, options: [{ code: '001', name: 'Software' }], accept: /^(?!000)\d{3}$/ })
+    const input = wrapper.find('input')
+    await input.setValue('005')
+    expect(wrapper.find('.combobox-status').text()).toBe('A new code: 005')
+    await input.trigger('blur')
+    await wrapper.setProps({ modelValue: '005' })
+    await input.setValue('000')
+    await input.trigger('blur')
+    expect(picked(wrapper)).toEqual(['005'])
+    expect(input.element.value).toBe('005')
+    wrapper.unmount()
+  })
+
+  it('takes a code typed in full even when it leaves before the table has loaded', async () => {
+    const wrapper = mount(CodeCombobox, {
+      props: { table: 'indop', modelValue: '' }, attachTo: document.body, global: { plugins: [createAppI18n('en-US')] }
+    })
+    const input = wrapper.find('input')
+    await input.setValue('100502')
+    await input.trigger('blur')
+    await loadTable('indop', 'en-US')
+    await flushPromises()
+    expect(picked(wrapper)).toEqual(['100502'])
     wrapper.unmount()
   })
 })

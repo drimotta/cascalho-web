@@ -134,6 +134,7 @@ async function set(page, name, value) {
   await field.fill(value)
   if ((await field.getAttribute('role')) === 'combobox') {
     await field.press('Tab')
-    await expect(field).toHaveValue(/ — /)
+    // Picked from a list ("Name — code"), or a new cTribMun kept as typed.
+    await expect(field).toHaveValue(/ — |^\d{3}$/)
   }
 }

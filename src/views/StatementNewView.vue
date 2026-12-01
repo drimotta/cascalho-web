@@ -3,12 +3,13 @@
      and the agent signs and sends it. Whatever the agent answers is
      recorded on the server, including an outcome nobody knows yet. -->
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, provide, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { agent, api } from '../services.js'
 import { issue, recover, settle } from '../lib/issuing.js'
 import { contentOf, formTree, initialValues } from '../lib/dps.js'
 import { layout } from '../lib/layout.js'
+import { municipalServiceCodes } from '../lib/municipal-codes.js'
 import { toDecimal } from '../lib/money.js'
 import { useDirectory } from '../stores/directory.js'
 import DpsElement from '../components/DpsElement.vue'
@@ -23,6 +24,11 @@ const directory = useDirectory()
 const tree = ref([])
 const values = reactive({})
 const form = reactive({ identity_id: null, payer_id: null, amount: '', competence: '', linkInvoice: false, invoice_id: '', reuse: false, reuse_id: '' })
+// The cTribMun codes the chosen identity used before, for DpsElement.
+provide('municipalServiceCodes', computed(() => {
+  const identityId = form.identity_id
+  return (cTribNac) => municipalServiceCodes(api, identityId, cTribNac)
+}))
 const openInvoices = ref([])
 const earlier = ref([])
 const recovered = ref([])

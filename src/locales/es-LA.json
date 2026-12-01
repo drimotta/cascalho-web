@@ -237,6 +237,7 @@
   },
   "combobox": {
     "type_more": "Escriba al menos {n} letras del nombre, o el código",
-    "nothing": "No hay coincidencias"
+    "nothing": "No hay coincidencias",
+    "new_code": "Código nuevo: {code}"
   }
 }

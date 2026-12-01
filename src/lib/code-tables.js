@@ -57,9 +57,11 @@ export function loadTable(table, locale) {
   return loaded.get(key)
 }
 
-// "Belo Horizonte (MG) — 3106200"
+// "Belo Horizonte (MG) — 3106200"; a code without a name is its code.
 export function entryText(entry) {
-  return `${entry.name}${entry.detail ? ` (${entry.detail})` : ''} — ${entry.shown ?? entry.code}`
+  const code = entry.shown ?? entry.code
+  const detail = entry.detail ? ` (${entry.detail})` : ''
+  return entry.name ? `${entry.name}${detail} — ${code}` : `${code}${detail}`
 }
 
 export const MIN_LETTERS = 3

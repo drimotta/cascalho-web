@@ -10,6 +10,7 @@ const issuing = vi.hoisted(() => ({ issue: null, settle: null, recover: null }))
 vi.mock('../../src/lib/issuing.js', () => issuing)
 
 import StatementNewView from '../../src/views/StatementNewView.vue'
+import { loadTable } from '../../src/lib/code-tables.js'
 
 const leaf = (name, min = 1) => ({ name, min, max: 1, type: 'T', items: [] })
 const schema = {
@@ -87,6 +88,25 @@ describe('a new NFS-e', () => {
     expect(section('taker').find('.entity-picker-row').exists()).toBe(true)
     expect(section('service').find('input[name="serv/cLocPrestacao"]').exists()).toBe(true)
     expect(section('values').find('input[name=amount]').exists()).toBe(true)
+  })
+
+  it('offers the identity\'s municipal service codes for the national code chosen', async () => {
+    services.api = api({
+      'GET /dps_schema': { ...schema, infDPS: { ...schema.infDPS, items: [...schema.infDPS.items.slice(0, 3), { name: 'serv', min: 1, max: 1, type: 'T', items: [
+        { name: 'cServ', min: 1, max: 1, type: 'T', items: [{ ...leaf('cTribNac'), type: 'TSCodTribNac' }, { ...leaf('cTribMun', 0), type: 'TCCodTribMun' }] }
+      ] }] } },
+      'GET /municipal_service_codes': (query) => ({ municipal_service_codes: query.c_trib_nac === '010101' ? [{ code: '001', description: 'Software', municipality_code: null }] : [] })
+    })
+    await Promise.all([loadTable('services', 'en-US'), loadTable('municipalities')])
+    const { wrapper } = await mountView(StatementNewView)
+    await wrapper.find('input[name="serv/cServ/cTribNac"]').setValue('010101')
+    await wrapper.find('input[name="serv/cServ/cTribNac"]').trigger('blur')
+    await wrapper.find('input[name="serv/cServ/cTribMun/include"]').setValue(true)
+    await flushPromises()
+    const input = wrapper.find('input[role=combobox][name="serv/cServ/cTribMun"]')
+    await input.trigger('focus')
+    expect(wrapper.findAll('[role=option]').map((o) => o.text())).toEqual(['Software — 001'])
+    expect(services.api.get).toHaveBeenCalledWith('/municipal_service_codes', { query: { identity_id: 1, c_trib_nac: '010101' } })
   })
 
   it('records what the agent journal kept from an earlier visit', async () => {

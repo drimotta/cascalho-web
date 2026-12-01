@@ -6,13 +6,14 @@
      carries its name. A field with a few codes is a question with radio
      buttons, one with many a list by meaning, one whose code comes from a
      long official table (municipality, service, NBS, country, IBS/CBS) a
-     search by name or code, and one that can only have one code is not
-     asked. `flat` is for an
+     search by name or code, the municipal service code (cTribMun) a search
+     in the codes used before for the national one, and one that can only
+     have one code is not asked. `flat` is for an
      element that has a section of its own: no box, and an optional one is
      a yes-or-no question. The official description shows while a field
      has focus. -->
 <script setup>
-import { computed } from 'vue'
+import { computed, inject, ref, unref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { addRepeat, choose, chosen, isChoice, isRepeated, setIncluded } from '../lib/dps.js'
 import { codeOptions } from '../lib/codes.js'
@@ -50,6 +51,17 @@ const fixed = computed(() => leaf.value && props.node.codes?.length === 1 && !op
 const options = computed(() => (leaf.value && props.node.codes?.length ? codeOptions(props.node.codes, locale.value) : null))
 // The official table a field is searched in, else null.
 const table = computed(() => (leaf.value ? tableFor(props.node) : null))
+
+// cTribMun: each municipality has its own codes and no API lists them, so
+// the form offers those the identity used before for the cTribNac beside
+// it (cTribNac => Promise<entries>, from the page) and takes a new one.
+const MUNICIPAL_CODE = /^(?!000)\d{3}$/
+const usedCodes = inject('municipalServiceCodes', null)
+const municipal = computed(() => leaf.value && props.node.name === 'cTribMun' && unref(usedCodes) !== null)
+const municipalOptions = ref([])
+watch(() => [municipal.value && unref(usedCodes), props.values.cTribNac], async ([lookup, cTribNac]) => {
+  municipalOptions.value = lookup ? await lookup(cTribNac ?? '').catch(() => []) : []
+}, { immediate: true })
 const radios = computed(() => options.value && props.node.codes?.length > 0 && options.value.length <= RADIOS)
 const longText = computed(() => LONG_TEXT.includes(props.node.type) || LONG_NAMES.includes(table.value))
 
@@ -111,6 +123,7 @@ function set(value) {
         <option v-if="!values[node.name]" value="">{{ t('common.choose') }}</option>
         <option v-for="o in options" :key="o.value" :value="o.value">{{ o.text }}</option>
       </select>
+      <CodeCombobox v-else-if="municipal" :id="path" :name="path" :options="municipalOptions" :accept="MUNICIPAL_CODE" :label="optional ? label(node) : null" :model-value="values[node.name] ?? ''" @update:model-value="set" />
       <CodeCombobox v-else-if="table" :id="path" :name="path" :table="table" :label="optional ? label(node) : null" :model-value="values[node.name] ?? ''" @update:model-value="set" />
       <textarea v-else-if="longText" :id="path" :name="path" rows="4" :value="values[node.name]" @input="set($event.target.value)" />
       <input v-else :id="path" :name="path" :aria-label="optional ? label(node) : null" :value="values[node.name]" @input="set($event.target.value)" />

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { createAppI18n } from '../../src/i18n.js'
@@ -224,6 +224,27 @@ describe('fields asked the way the government\'s form asks them', () => {
     await row.find('input[role=combobox][name="serv/locPrest/cPaisPrestacao"]').setValue('united st')
     await row.find('[role=option]').trigger('mousedown')
     expect(values).toEqual({ cPaisPrestacao: 'US' })
+  })
+
+  it('offers the municipal service codes used before for the national code, and takes a new one', async () => {
+    const remembered = vi.fn(async (cTribNac) => (cTribNac === '010101' ? [{ code: '001', name: 'Desenvolvimento de software' }] : []))
+    const node = { name: 'cServ', min: 1, max: 1, type: 'T', items: [{ ...leaf('cTribNac'), type: 'TSCodTribNac' }, { ...leaf('cTribMun', 0), type: 'TCCodTribMun' }] }
+    const values = reactive({ cServ: { cTribNac: '010101', cTribMun: '' } })
+    const wrapper = mount(DpsElement, {
+      props: { node, values, flat: true },
+      global: { plugins: [createAppI18n('en-US')], provide: { municipalServiceCodes: remembered } }
+    })
+    await flushPromises()
+    expect(remembered).toHaveBeenCalledWith('010101')
+    const input = wrapper.find('input[role=combobox][name="cServ/cTribMun"]')
+    await input.trigger('focus')
+    expect(wrapper.findAll('[role=option]').map((o) => o.text())).toEqual(['Desenvolvimento de software — 001'])
+    await input.setValue('002')
+    await input.trigger('blur')
+    expect(values.cServ.cTribMun).toBe('002')
+    values.cServ.cTribNac = '010201'
+    await flushPromises()
+    expect(remembered).toHaveBeenLastCalledWith('010201')
   })
 
   it('keeps the municipality\'s own service code as text', () => {
