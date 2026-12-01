@@ -41,7 +41,7 @@ describe('a DPS element', () => {
     expect(english.find('.field-hint').text()).toBe('Código do município onde o serviço foi prestado (tabela do IBGE)')
     // Behind a "?" beside the label, so showing it never moves the fields
     // below (which made clicks miss the next checkbox).
-    const tip = english.find('.hint')
+    const tip = english.find('.help-tip')
     expect(tip.attributes('tabindex')).toBe('0')
     expect(tip.find('.field-hint').exists()).toBe(true)
     const portuguese = render(node, reactive({ cLocPrestacao: '' }), 'pt-BR')
@@ -275,6 +275,23 @@ describe('fields asked the way the government\'s form asks them', () => {
     values.cServ.cTribMun = '002'
     await flushPromises()
     expect(wrapper.find('.municipal-check-result').exists()).toBe(false)
+  })
+
+  it('asks why the taker or intermediary issues only when one of them does, and drops the answer otherwise', async () => {
+    const coded = (name, min, codes) => ({ ...leaf(name, min), codes: codes.map((code) => ({ code, doc: code })) })
+    const node = { name: 'infDPS', min: 1, max: 1, type: 'T', items: [coded('tpEmit', 1, ['1', '2', '3']), coded('cMotivoEmisTI', 0, ['1', '2', '3', '4'])] }
+    const values = reactive({ infDPS: { tpEmit: '1' } })
+    const wrapper = render(node, values, 'en-US', { flat: true })
+    expect(wrapper.find('[name="infDPS/cMotivoEmisTI/include"]').exists()).toBe(false)
+    await wrapper.find('input[type=radio][name="infDPS/tpEmit"][value="2"]').setValue(true)
+    await wrapper.find('[name="infDPS/cMotivoEmisTI/include"]').setValue(true)
+    await wrapper.find('input[type=radio][name="infDPS/cMotivoEmisTI"][value="1"]').setValue(true)
+    expect(values.infDPS.cMotivoEmisTI).toBe('1')
+    await wrapper.find('input[type=radio][name="infDPS/tpEmit"][value="3"]').setValue(true)
+    expect(values.infDPS.cMotivoEmisTI).toBe('1')
+    await wrapper.find('input[type=radio][name="infDPS/tpEmit"][value="1"]').setValue(true)
+    expect(wrapper.find('[name="infDPS/cMotivoEmisTI/include"]').exists()).toBe(false)
+    expect('cMotivoEmisTI' in values.infDPS).toBe(false)
   })
 
   it('keeps the municipality\'s own service code as text', () => {

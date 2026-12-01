@@ -40,6 +40,14 @@ const LONG_TEXT = ['TSDesc2000', 'TSDescInfCompl']
 // Tables whose names are long descriptions, given the whole row.
 const LONG_NAMES = ['services', 'nbs', 'cclasstrib', 'indop']
 
+// Elements asked only when another answer calls for them; their value goes
+// when it no longer does.
+const ASKED_WHEN = {
+  cMotivoEmisTI: (values) => ['2', '3'].includes(values.tpEmit) // the taker or the intermediary issues
+}
+const hidden = computed(() => !isChoice(props.node) && ASKED_WHEN[props.node.name]?.(props.values) === false)
+watch(hidden, (h) => { if (h) delete props.values[props.node.name] }, { immediate: true })
+
 const path = computed(() => (isChoice(props.node) ? `${props.prefix}choice` : `${props.prefix}${props.node.name}`))
 const optional = computed(() => !isChoice(props.node) && !props.required && props.node.min === 0)
 const present = computed(() => isChoice(props.node) || !optional.value || props.node.name in props.values)
@@ -108,7 +116,9 @@ function set(value) {
 </script>
 
 <template>
-  <div v-if="isChoice(node)" class="dps-choice">
+  <template v-if="hidden" />
+
+  <div v-else-if="isChoice(node)" class="dps-choice">
     <div class="dps-choice-row">
       <select :name="path" :aria-label="t('statement.choose_one')" :value="chosen(node, values)" @change="choose(node, values, $event.target.value)">
         <option v-if="node.optional" value="">{{ t('common.none') }}</option>
@@ -116,7 +126,7 @@ function set(value) {
       </select>
       <CodeCombobox v-if="pickedTable" :key="picked.name" :name="`${prefix}${picked.name}`" :table="pickedTable" :label="label(picked)" :model-value="values[picked.name] ?? ''" @update:model-value="values[picked.name] = $event" />
       <input v-else-if="pickedLeaf" :name="`${prefix}${picked.name}`" :aria-label="label(picked)" :value="values[picked.name]" @input="values[picked.name] = $event.target.value" />
-      <span v-if="pickedLeaf && picked.doc" class="hint" tabindex="0" :aria-label="picked.doc">?<small class="field-hint" role="tooltip">{{ picked.doc }}</small></span>
+      <span v-if="pickedLeaf && picked.doc" class="help-tip" tabindex="0" :aria-label="picked.doc">?<small class="field-hint" role="tooltip">{{ picked.doc }}</small></span>
     </div>
     <template v-if="picked && isRepeated(picked)">
       <DpsElement :node="picked" :values="values" :prefix="prefix" required />
@@ -136,7 +146,7 @@ function set(value) {
       </label>
       <span v-else-if="radios" class="field-label">{{ question(node) }}</span>
       <label v-else :for="path" class="field-label">{{ question(node) }}</label>
-      <span v-if="node.doc && !options" class="hint" tabindex="0" :aria-label="node.doc">?<small class="field-hint" role="tooltip">{{ node.doc }}</small></span>
+      <span v-if="node.doc && !options" class="help-tip" tabindex="0" :aria-label="node.doc">?<small class="field-hint" role="tooltip">{{ node.doc }}</small></span>
     </div>
     <template v-if="present">
       <div v-if="radios" class="dps-radios" role="radiogroup" :aria-label="question(node)">

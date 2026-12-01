@@ -27,7 +27,8 @@ test('issues an NFS-e through the web app, the server and the agent', async ({ p
   await identity.locator('input[name=municipal_registration]').fill('9876543001')
   await search(identity, 'municipality_code', 'belo horiz', 'Belo Horizonte (MG) — 3106200')
   await identity.locator('button[type=submit]').click()
-  await expect(page.locator('tbody tr')).toHaveText([/Empresa Teste Ltda/])
+  // Other specs share the stack: look for this one's row.
+  await expect(page.locator('tbody tr', { hasText: 'Empresa Teste Ltda' })).toHaveCount(1)
 
   await page.getByRole('link', { name: 'Payers' }).click()
   await page.locator('button.create-new').click()
@@ -44,10 +45,12 @@ test('issues an NFS-e through the web app, the server and the agent', async ({ p
   await payer.locator('input[name=district]').fill('Downtown')
   await payer.locator('select[name=language]').selectOption('en-US')
   await payer.locator('button[type=submit]').click()
-  await expect(page.locator('tbody tr')).toHaveText([/Example Corp/])
+  await expect(page.locator('tbody tr', { hasText: 'Example Corp' })).toHaveCount(1)
 
   // The NFS-e: amount, date, and the DPS fields of nfse-cli's example.
   await page.getByRole('link', { name: 'New NFS-e' }).click()
+  await choose(page, 'identity_id', 'Empresa Teste Ltda')
+  await choose(page, 'payer_id', 'Example Corp')
   await page.locator('input[name=amount]').fill('5500')
   await page.locator('input[name=competence]').fill('2026-11-01')
   // Where and what, found by name the way the government's form does.
@@ -106,6 +109,13 @@ async function ibsCbs(page) {
   await set(page, 'IBSCBS/cIndOp', '100502')
   await set(page, 'IBSCBS/valores/trib/CST', '000')
   await set(page, 'IBSCBS/valores/trib/cClassTrib', '000001')
+}
+
+// Picks an identity or payer, when there is more than one to pick from.
+async function choose(page, name, label) {
+  await expect(page.locator('input[name=competence]')).toBeVisible()
+  const select = page.locator(`select[name=${name}]`)
+  if (await select.count()) await select.selectOption({ label })
 }
 
 // Includes an optional part: a Sim/Não question or a checkbox.

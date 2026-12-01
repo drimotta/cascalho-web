@@ -75,3 +75,26 @@ export function contentOf(values) {
   }
   return clean(values) ?? {}
 }
+
+// The form's values for a DPS content read elsewhere (an imported NFS-e):
+// what the form starts with, overlaid with the content's fields, its choice
+// members and its repeats as lists. Fields the form does not ask are left
+// out.
+export function valuesFrom(nodes, content) {
+  const values = initialValues(nodes)
+  const given = content ?? {}
+  for (const node of nodes) {
+    if (isChoice(node)) {
+      const picked = node.choice.find((c) => c.name in given)
+      if (!picked) continue
+      for (const c of node.choice) delete values[c.name]
+      values[picked.name] = fromContent(picked, given[picked.name])
+    } else if (node.name in given) {
+      values[node.name] = fromContent(node, given[node.name])
+    }
+  }
+  return values
+}
+
+const fromOne = (node, value) => (isLeaf(node) ? String(value ?? '') : valuesFrom(node.items, value))
+const fromContent = (node, value) => (isRepeated(node) ? [value].flat().map((v) => fromOne(node, v)) : fromOne(node, value))

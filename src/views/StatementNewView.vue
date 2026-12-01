@@ -7,7 +7,7 @@ import { computed, onMounted, provide, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { agent, api } from '../services.js'
 import { issue, recover, settle } from '../lib/issuing.js'
-import { contentOf, formTree, initialValues } from '../lib/dps.js'
+import { contentOf, formTree, initialValues, valuesFrom } from '../lib/dps.js'
 import { layout } from '../lib/layout.js'
 import { checkMunicipalCode, municipalServiceCodes } from '../lib/municipal-codes.js'
 import { toDecimal } from '../lib/money.js'
@@ -65,6 +65,37 @@ onMounted(async () => {
   Object.assign(values, initialValues(tree.value))
   openInvoices.value = payments.payments.filter((p) => p.invoice)
   earlier.value = statements.fiscal_statements.filter((s) => s.status === 'authorized')
+})
+
+// An earlier NFS-e XML (from the Emissor Nacional, say): the server reads
+// it, takes or creates its identity and payer, and the form starts from
+// its DPS fields and amount; the competence stays to be chosen.
+const imported = ref(null)
+const importError = ref(null)
+async function importXml(event) {
+  const file = event.target.files?.[0]
+  if (!file) return
+  importError.value = null
+  imported.value = null
+  try {
+    const answer = await api.post('/nfse_imports', { xml: await file.text() })
+    await directory.load()
+    form.identity_id = answer.identity.id
+    form.payer_id = answer.payer.id
+    form.amount = answer.amount ?? ''
+    form.reuse = false
+    for (const key of Object.keys(values)) delete values[key]
+    Object.assign(values, valuesFrom(tree.value, answer.content))
+    imported.value = answer
+  } catch (e) {
+    importError.value = e.field?.('xml') ?? e.message
+  }
+}
+const importedText = computed(() => {
+  const a = imported.value
+  if (!a) return ''
+  const part = (kind, x) => t(`statement.import.${kind}_${x.created ? 'new' : 'kept'}`, { name: x.name })
+  return [t('statement.import.done', { number: a.nfse_number ?? '' }), part('identity', a.identity), part('payer', a.payer)].join(' ')
 })
 
 // The DPS grouped like the government's form: people, service, amounts.
@@ -171,7 +202,6 @@ const lookUp = () => run(settle, result.value.statement)
       <nav class="form-steps">
         <a v-for="(step, n) in steps" :key="step.id" :href="`#${step.id}`"><span class="step-number">{{ n + 1 }}</span><span class="step-name">{{ t(`statement.steps.${step.id}`) }}</span></a>
       </nav>
-      <p v-if="form.reuse" class="hint">{{ t('statement.dps_fields_reused') }}</p>
 
       <div v-for="step in steps" :id="step.id" :key="step.id" class="form-step">
         <h2>{{ t(`statement.steps.${step.id}`) }}</h2>
@@ -191,7 +221,15 @@ const lookUp = () => run(settle, result.value.statement)
                   {{ t('statement.reuse_option', { number: s.nfse_number ?? s.dps_id, payer: s.payer?.name ?? '', competence: s.competence }) }}
                 </option>
               </select>
+              <p v-if="form.reuse" class="hint reuse-hint">{{ t('statement.dps_fields_reused') }}</p>
               <span v-if="fieldError('reuse_id')" class="field-error">{{ fieldError('reuse_id') }}</span>
+            </div>
+
+            <div class="field import-nfse">
+              <label class="field-label" for="nfse_xml">{{ t('statement.import.label') }}</label>
+              <input id="nfse_xml" type="file" name="nfse_xml" accept=".xml,text/xml,application/xml" @change="importXml" />
+              <span v-if="imported" class="imported" role="status">{{ importedText }}</span>
+              <span v-if="importError" class="field-error import-error" role="alert">{{ importError }}</span>
             </div>
 
             <div class="field linked">

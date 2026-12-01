@@ -188,6 +188,14 @@
       "taxes": "Tributación",
       "ibscbs": "IBS y CBS",
       "other": "Otra información"
+    },
+    "import": {
+      "label": "Importar el XML de una NFS-e",
+      "done": "NFS-e {number} importada.",
+      "identity_new": "Nueva identidad: {name}.",
+      "identity_kept": "Identidad: {name}.",
+      "payer_new": "Nuevo tomador: {name}.",
+      "payer_kept": "Tomador: {name}."
     }
   },
   "payments": {

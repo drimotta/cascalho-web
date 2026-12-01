@@ -60,22 +60,23 @@ legend { font-weight: 600; padding: 0 0.25rem; }
 .dps-group, .dps-choice { background: var(--bg); }
 .dps-include { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
 .field-hint { font-size: 0.8rem; color: var(--text-muted); line-height: 1.35; }
-/* The official description behind a "?" beside the label, shown over the
-   page on hover or focus, so it never moves the fields around it. */
+/* The official description behind a "?" (help-tip) beside the label,
+   shown over the page on hover or focus, so it never moves the fields
+   around it. Not .hint, which is muted text in the flow (base.css). */
 .field-head { display: flex; align-items: center; gap: 0.4rem; }
-.hint {
+.help-tip {
   position: relative; display: inline-grid; place-items: center; flex: none;
   width: 1.1rem; height: 1.1rem; border-radius: 50%;
   font-size: 0.7rem; font-weight: 700; color: var(--text-muted);
   border: 1px solid var(--text-muted); cursor: help;
 }
-.hint .field-hint {
+.help-tip .field-hint {
   display: none; position: absolute; z-index: 20; top: calc(100% + 0.35rem); left: 0;
   width: max-content; max-width: min(28rem, 80vw); padding: 0.5rem 0.65rem;
   font-weight: 400; color: var(--text); background: var(--bg); border: 1px solid var(--border);
   border-radius: 6px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
 }
-.hint:hover .field-hint, .hint:focus .field-hint { display: block; }
+.help-tip:hover .field-hint, .help-tip:focus .field-hint { display: block; }
 .dps-choice { display: flex; flex-direction: column; gap: 0.5rem; }
 .dps-choice-row { display: grid; grid-template-columns: minmax(12rem, 20rem) 1fr auto; gap: 0.5rem; align-items: center; }
 .dps-choice-row select:only-child { grid-column: 1 / -1; }
@@ -125,3 +126,4 @@ legend { font-weight: 600; padding: 0 0.25rem; }
 .municipal-check-accepted { color: var(--text); }
 .municipal-check-unknown_code { color: var(--danger); }
 .municipal-check-unavailable, .municipal-check-checking { color: var(--text-muted); }
+.reuse-hint { margin: 0; font-size: 0.85rem; }

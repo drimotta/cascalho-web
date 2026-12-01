@@ -142,6 +142,43 @@ describe('a new NFS-e', () => {
     expect(wrapper.find('.municipal-check-result').text()).toBe('Accepted by the municipality — ISS 2.00%')
   })
 
+  it('imports an earlier NFS-e XML: its identity, payer, amount and DPS fields, created when new', async () => {
+    const answer = {
+      identity: { id: 9, name: 'Empresa Nova', created: true }, payer: { id: 5, name: 'Example Corp', created: false },
+      amount: '1234.56', competence: '2026-10-01', nfse_number: '7',
+      content: { tpEmit: '2', serv: { cPaisPrestacao: 'US' } }
+    }
+    services.api = api({
+      'POST /nfse_imports': (body) => { posted.push(body); return answer },
+      'GET /identities': { identities: [identity(1, 'Drimotta'), identity(9, 'Empresa Nova')] }
+    })
+    const { wrapper } = await mountView(StatementNewView)
+    const file = wrapper.find('input[type=file][name=nfse_xml]')
+    Object.defineProperty(file.element, 'files', { value: [new File(['<NFSe>x</NFSe>'], 'nfse.xml', { type: 'text/xml' })] })
+    await file.trigger('change')
+    await flushPromises()
+    expect(posted).toEqual([{ xml: '<NFSe>x</NFSe>' }])
+    expect(services.api.get.mock.calls.filter(([path]) => path === '/identities')).toHaveLength(2)
+    expect(wrapper.find('select[name=identity_id]').element.value).toBe('9')
+    expect(wrapper.find('input[name=amount]').element.value).toBe('1234.56')
+    expect(wrapper.find('input[name=competence]').element.value).toBe('')
+    expect(wrapper.find('input[name="tpEmit"]').element.value).toBe('2')
+    expect(wrapper.find('select[name="serv/choice"]').element.value).toBe('cPaisPrestacao')
+    expect(wrapper.find('.imported').text()).toBe('NFS-e 7 imported. New identity: Empresa Nova. Payer: Example Corp.')
+  })
+
+  it('says why an XML cannot be imported', async () => {
+    services.api = api({
+      'POST /nfse_imports': new ApiError(422, 'invalid', 'Invalid', { xml: [{ code: 'not_nfse', message: 'This is not an NFS-e or DPS XML of the national layout.' }] })
+    })
+    const { wrapper } = await mountView(StatementNewView)
+    const file = wrapper.find('input[type=file][name=nfse_xml]')
+    Object.defineProperty(file.element, 'files', { value: [new File(['<foo/>'], 'x.xml')] })
+    await file.trigger('change')
+    await flushPromises()
+    expect(wrapper.find('.import-error').text()).toBe('This is not an NFS-e or DPS XML of the national layout.')
+  })
+
   it('records what the agent journal kept from an earlier visit', async () => {
     issuing.recover = vi.fn().mockResolvedValue(['DPS5'])
     const { wrapper } = await mountView(StatementNewView)
@@ -166,7 +203,9 @@ describe('a new NFS-e', () => {
     await wrapper.find('select[name=invoice_id]').setValue('3')
     await wrapper.find('input[name=reuse]').setValue(true)
     await wrapper.find('select[name=reuse_id]').setValue('2')
-    expect(wrapper.text()).toContain('fill in only what changes')
+    // Under the reuse picker, not in the steps bar, and not the "?" badge.
+    expect(wrapper.find('.field.reused .reuse-hint').text()).toContain('fill in only what changes')
+    expect(wrapper.find('.form-steps').text()).not.toContain('fill in only what changes')
     await wrapper.find('input[name=amount]').setValue('6000')
     await wrapper.find('input[name=competence]').setValue('2026-12-01')
     await wrapper.find('form.statement').trigger('submit')

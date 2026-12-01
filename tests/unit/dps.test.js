@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest'
-import { addRepeat, choose, chosen, contentOf, formTree, initialValues, isChoice, setIncluded } from '../../src/lib/dps.js'
+import { addRepeat, choose, chosen, contentOf, formTree, initialValues, isChoice, setIncluded, valuesFrom } from '../../src/lib/dps.js'
 
 const leaf = (name, min = 1, max = 1) => ({ name, min, max, type: 'T', items: [] })
 const group = (name, items, min = 1) => ({ name, min, max: 1, type: 'TC', items })
@@ -91,5 +91,27 @@ describe('contentOf', () => {
       valores: { vServPrest: {} }
     }
     expect(contentOf(values)).toEqual({ tpEmit: '1', serv: { cLocPrestacao: '3106200', infoCompl: { xItemPed: ['A', 'B'] } } })
+  })
+})
+
+describe('valuesFrom', () => {
+  const tree = formTree(schema)
+
+  it('lays an imported DPS over the form: its choices, its repeats as lists, the rest as the form starts', () => {
+    const content = {
+      tpEmit: '1',
+      serv: { cPaisPrestacao: 'US', infoCompl: { xItemPed: 'A' }, gCobranca: { vCobranca: '10' } },
+      unknown: 'x'
+    }
+    expect(valuesFrom(tree, content)).toEqual({
+      tpEmit: '1',
+      serv: { cPaisPrestacao: 'US', infoCompl: { xItemPed: ['A'] }, gCobranca: [{ vCobranca: '10' }] },
+      valores: { vServPrest: {} }
+    })
+  })
+
+  it('keeps every item of a repeat', () => {
+    const content = { tpEmit: '2', serv: { cLocPrestacao: '3106200', gCobranca: [{ vCobranca: '1' }, { vCobranca: '2' }] } }
+    expect(valuesFrom(tree, content).serv.gCobranca).toEqual([{ vCobranca: '1' }, { vCobranca: '2' }])
   })
 })
