@@ -9,6 +9,7 @@ import { agent, api } from '../services.js'
 import { issue, recover, settle } from '../lib/issuing.js'
 import { contentOf, formTree, initialValues, valuesFrom } from '../lib/dps.js'
 import { layout } from '../lib/layout.js'
+import { ruleState } from '../lib/dps-rules.js'
 import { checkMunicipalCode, municipalServiceCodes } from '../lib/municipal-codes.js'
 import { toDecimal } from '../lib/money.js'
 import { useDirectory } from '../stores/directory.js'
@@ -98,8 +99,21 @@ const importedText = computed(() => {
   return [t('statement.import.done', { number: a.nfse_number ?? '' }), part('identity', a.identity), part('payer', a.payer)].join(' ')
 })
 
+// What the Anexo I rules (lib/dps-rules.js) look at: the whole form, and
+// the identity and payer chosen.
+const dpsContext = computed(() => ({
+  root: values,
+  identity: directory.identities.find((i) => i.id === form.identity_id) ?? null,
+  payer: directory.payers.find((p) => p.id === form.payer_id) ?? null
+}))
+provide('dpsContext', dpsContext)
+
 // The DPS grouped like the government's form: people, service, amounts.
+// A section whose parts the rules all leave out is hidden, but stays in
+// the page so its fields can clear what they held.
 const steps = computed(() => layout(tree.value, values))
+const sectionShown = (section) =>
+  section.always || section.entries.some((e) => !e.node.name || ruleState(`${e.prefix}${e.node.name}`, e.values, dpsContext.value).shown)
 
 const invoices = computed(() => openInvoices.value.filter((p) =>
   p.identity?.id === form.identity_id && p.payer?.id === form.payer_id))
@@ -205,7 +219,7 @@ const lookUp = () => run(settle, result.value.statement)
 
       <div v-for="step in steps" :id="step.id" :key="step.id" class="form-step">
         <h2>{{ t(`statement.steps.${step.id}`) }}</h2>
-        <section v-for="section in step.sections" :key="section.id" class="form-section" :data-section="section.id">
+        <section v-for="section in step.sections" v-show="sectionShown(section)" :key="section.id" class="form-section" :data-section="section.id">
           <h3>{{ t(`statement.sections.${section.id}`) }}</h3>
           <template v-if="section.id === 'general'">
             <div class="dps-fields">

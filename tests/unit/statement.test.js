@@ -62,6 +62,8 @@ describe('a new NFS-e', () => {
   })
 
   it('asks for the DPS fields the server does not fill in; amount and date start empty', async () => {
+    // A Brazilian payer: foreign trade is optional until the place is abroad.
+    services.api = api({ 'GET /payers': { payers: [{ ...payer(5, 'Cliente Nacional'), country: 'BR' }] } })
     const { wrapper } = await mountView(StatementNewView)
     expect(wrapper.find('input[name=amount]').element.value).toBe('')
     expect(wrapper.find('input[name=competence]').element.value).toBe('')
@@ -177,6 +179,24 @@ describe('a new NFS-e', () => {
     await file.trigger('change')
     await flushPromises()
     expect(wrapper.find('.import-error').text()).toBe('This is not an NFS-e or DPS XML of the national layout.')
+  })
+
+  it('applies the Anexo I rules with the identity and payer chosen, and leaves out sections with nothing to ask', async () => {
+    services.api = api({
+      'GET /payers': { payers: [{ ...payer(5, 'Example Corp'), country: 'US' }] },
+      'GET /dps_schema': { ...schema, infDPS: { ...schema.infDPS, items: [...schema.infDPS.items.slice(0, 3), { name: 'serv', min: 1, max: 1, type: 'T', items: [
+        { name: 'cServ', min: 1, max: 1, type: 'T', items: [{ ...leaf('cTribNac'), type: 'TSCodTribNac' }] },
+        { name: 'comExt', min: 0, max: 1, type: 'T', items: [leaf('tpMoeda')] },
+        { name: 'obra', min: 0, max: 1, type: 'T', items: [leaf('inscImobFisc', 0)] }
+      ] }] } }
+    })
+    const { wrapper } = await mountView(StatementNewView)
+    await flushPromises()
+    // The payer is abroad: foreign trade is asked outright (E0330).
+    expect(wrapper.find('[name="serv/comExt/include"]').exists()).toBe(false)
+    expect(wrapper.find('input[name="serv/comExt/tpMoeda"]').exists()).toBe(true)
+    // Not a construction service: no works section at all (E0372).
+    expect(wrapper.find('[data-section=work_event]').isVisible()).toBe(false)
   })
 
   it('records what the agent journal kept from an earlier visit', async () => {

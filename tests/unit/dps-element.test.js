@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { reactive } from 'vue'
+import { computed, reactive } from 'vue'
 import { createAppI18n } from '../../src/i18n.js'
 import DpsElement from '../../src/components/DpsElement.vue'
 import { loadTable } from '../../src/lib/code-tables.js'
@@ -109,13 +109,13 @@ describe('a simpler DPS form', () => {
 
   it('puts an optional group\'s checkbox in its title', async () => {
     const values = reactive({})
-    const wrapper = render(group('dest', [leaf('xNome')], 0), values, 'pt-BR')
-    expect(wrapper.find('legend input[name="dest/include"]').exists()).toBe(true)
-    expect(wrapper.find('legend').text()).toBe('Destinatário')
-    expect(wrapper.find('input[name="dest/xNome"]').exists()).toBe(false)
-    await wrapper.find('input[name="dest/include"]').setValue(true)
-    expect(wrapper.find('input[name="dest/xNome"]').exists()).toBe(true)
-    expect(wrapper.text().match(/Destinatário/g)).toHaveLength(1)
+    const wrapper = render(group('subst', [leaf('xMotivo')], 0), values, 'pt-BR')
+    expect(wrapper.find('legend input[name="subst/include"]').exists()).toBe(true)
+    expect(wrapper.find('legend').text()).toBe('NFS-e substituída')
+    expect(wrapper.find('input[name="subst/xMotivo"]').exists()).toBe(false)
+    await wrapper.find('input[name="subst/include"]').setValue(true)
+    expect(wrapper.find('input[name="subst/xMotivo"]').exists()).toBe(true)
+    expect(wrapper.text().match(/NFS-e substituída/g)).toHaveLength(1)
   })
 })
 
@@ -292,6 +292,66 @@ describe('fields asked the way the government\'s form asks them', () => {
     await wrapper.find('input[type=radio][name="infDPS/tpEmit"][value="1"]').setValue(true)
     expect(wrapper.find('[name="infDPS/cMotivoEmisTI/include"]').exists()).toBe(false)
     expect('cMotivoEmisTI' in values.infDPS).toBe(false)
+  })
+
+  it('asks the ISSQN fields only as Anexo I allows them for the taxation chosen', async () => {
+    const coded = (name, min, codes) => ({ ...leaf(name, min), codes: codes.map((code) => ({ code, doc: code })) })
+    const tribMun = { name: 'tribMun', min: 1, max: 1, type: 'T', items: [
+      coded('tribISSQN', 1, ['1', '2', '3', '4']), { ...leaf('cPaisResult', 0), type: 'TSCodPaisISO' },
+      coded('tpImunidade', 0, ['1', '2', '3', '4', '5']), { name: 'exigSusp', min: 0, max: 1, type: 'T', items: [leaf('nProcesso')] },
+      coded('tpRetISSQN', 1, ['1', '2', '3']), leaf('pAliq', 0)
+    ] }
+    const values = reactive({ valores: { trib: { tribMun: { tribISSQN: '1', tpRetISSQN: '2' } } } })
+    const context = computed(() => ({ root: values, identity: { simples_nacional: '3', special_regime: '0' }, payer: { country: 'US' } }))
+    const wrapper = mount(DpsElement, {
+      props: { node: tribMun, values: values.valores.trib, prefix: 'valores/trib/', flat: true },
+      global: { plugins: [createAppI18n('en-US')], provide: { dpsContext: context } }
+    })
+    const named = (n) => wrapper.find(`[name="valores/trib/tribMun/${n}"]`)
+    // Taxable, retained by the taker, ME/EPP: the rate is asked (E0621),
+    // the suspension may be (E0585), the export country may not (E0591).
+    expect(named('cPaisResult/include').exists()).toBe(false)
+    expect(named('exigSusp/include').exists()).toBe(true)
+    expect(named('pAliq').exists()).toBe(true)
+    expect(named('pAliq/include').exists()).toBe(false)
+    await named('exigSusp/include').setValue(true)
+    await named('pAliq').setValue('2.5')
+
+    await wrapper.find('input[type=radio][name="valores/trib/tribMun/tribISSQN"][value="3"]').setValue(true)
+    // An export: its country may be given (E0590), nothing is retained
+    // (E0580), no suspension (E0585) and no rate (E0602).
+    expect(named('cPaisResult/include').exists()).toBe(true)
+    expect(named('exigSusp/include').exists()).toBe(false)
+    expect(wrapper.find('input[type=radio][name="valores/trib/tribMun/tpRetISSQN"]').exists()).toBe(false)
+    expect(values.valores.trib.tribMun).toEqual({ tribISSQN: '3', tpRetISSQN: '1' })
+
+    await wrapper.find('input[type=radio][name="valores/trib/tribMun/tribISSQN"][value="2"]').setValue(true)
+    // Immunity: its kind is required, asked without an opt-in (E0592).
+    expect(named('tpImunidade/include').exists()).toBe(false)
+    expect(wrapper.find('select[name="valores/trib/tribMun/tpImunidade"]').exists()).toBe(true)
+    expect(named('cPaisResult/include').exists()).toBe(false)
+  })
+
+  it('asks a group the rules require without the yes-or-no question, and starts it', async () => {
+    const node = { name: 'serv', min: 1, max: 1, type: 'T', items: [{ name: 'comExt', min: 0, max: 1, type: 'T', items: [leaf('nDI', 0), leaf('nRE', 0), leaf('movTempBens')] }] }
+    const values = reactive({ tpEmit: '1', serv: {} })
+    const context = computed(() => ({ root: values, identity: {}, payer: { country: 'US' } }))
+    const wrapper = mount(DpsElement, {
+      props: { node, values, flat: true },
+      global: { plugins: [createAppI18n('en-US')], provide: { dpsContext: context } }
+    })
+    await flushPromises()
+    // A taker abroad: foreign trade is required (E0330).
+    expect(wrapper.find('[name="serv/comExt/include"]').exists()).toBe(false)
+    expect(values.serv.comExt).toEqual({ movTempBens: '' })
+    await wrapper.find('input[name="serv/comExt/movTempBens"]').setValue('1')
+    // No temporary goods: neither DI nor RE (E0354).
+    expect(wrapper.find('[name="serv/comExt/nDI/include"]').exists()).toBe(false)
+    await wrapper.find('input[name="serv/comExt/movTempBens"]').setValue('2')
+    // Temporary import: the DI is required (E0352), the RE optional.
+    expect(wrapper.find('input[name="serv/comExt/nDI"]').exists()).toBe(true)
+    expect(wrapper.find('[name="serv/comExt/nDI/include"]').exists()).toBe(false)
+    expect(wrapper.find('[name="serv/comExt/nRE/include"]').exists()).toBe(true)
   })
 
   it('keeps the municipality\'s own service code as text', () => {

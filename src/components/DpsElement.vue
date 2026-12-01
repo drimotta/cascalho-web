@@ -18,6 +18,7 @@ import { useI18n } from 'vue-i18n'
 import { addRepeat, choose, chosen, isChoice, isRepeated, setIncluded } from '../lib/dps.js'
 import { codeOptions } from '../lib/codes.js'
 import { tableFor } from '../lib/code-tables.js'
+import { ruleState } from '../lib/dps-rules.js'
 import CodeCombobox from './CodeCombobox.vue'
 
 const props = defineProps({
@@ -40,16 +41,24 @@ const LONG_TEXT = ['TSDesc2000', 'TSDescInfCompl']
 // Tables whose names are long descriptions, given the whole row.
 const LONG_NAMES = ['services', 'nbs', 'cclasstrib', 'indop']
 
-// Elements asked only when another answer calls for them; their value goes
-// when it no longer does.
-const ASKED_WHEN = {
-  cMotivoEmisTI: (values) => ['2', '3'].includes(values.tpEmit) // the taker or the intermediary issues
-}
-const hidden = computed(() => !isChoice(props.node) && ASKED_WHEN[props.node.name]?.(props.values) === false)
-watch(hidden, (h) => { if (h) delete props.values[props.node.name] }, { immediate: true })
-
 const path = computed(() => (isChoice(props.node) ? `${props.prefix}choice` : `${props.prefix}${props.node.name}`))
-const optional = computed(() => !isChoice(props.node) && !props.required && props.node.min === 0)
+// What Anexo I's rules say of this element in this DPS (lib/dps-rules.js):
+// hidden, its value gone (or fixed), when it does not apply; asked
+// without an opt-in, and started, when required.
+const dpsContext = inject('dpsContext', null)
+const context = computed(() => unref(dpsContext) ?? { root: props.values })
+const rule = computed(() => (isChoice(props.node) ? { shown: true, required: false } : ruleState(path.value, props.values, context.value)))
+const hidden = computed(() => !rule.value.shown)
+watch(hidden, (h) => {
+  if (!h || !props.values) return
+  if (rule.value.otherwise !== undefined) props.values[props.node.name] = rule.value.otherwise
+  else delete props.values[props.node.name]
+}, { immediate: true })
+const ruleRequired = computed(() => rule.value.required)
+const missing = computed(() => ruleRequired.value && props.values && !(props.node.name in props.values))
+watch(missing, (m) => { if (m) setIncluded(props.node, props.values, true) }, { immediate: true })
+
+const optional = computed(() => !isChoice(props.node) && !props.required && !ruleRequired.value && props.node.min === 0)
 const present = computed(() => isChoice(props.node) || !optional.value || props.node.name in props.values)
 const leaf = computed(() => !isChoice(props.node) && isLeaf(props.node))
 const repeated = computed(() => !isChoice(props.node) && isRepeated(props.node))
@@ -67,19 +76,19 @@ const MUNICIPAL_CODE = /^(?!000)\d{3}$/
 const usedCodes = inject('municipalServiceCodes', null)
 const municipal = computed(() => leaf.value && props.node.name === 'cTribMun' && unref(usedCodes) !== null)
 const municipalOptions = ref([])
-watch(() => [municipal.value && unref(usedCodes), props.values.cTribNac], async ([lookup, cTribNac]) => {
+watch(() => [municipal.value && unref(usedCodes), props.values?.cTribNac], async ([lookup, cTribNac]) => {
   municipalOptions.value = lookup ? await lookup(cTribNac ?? '').catch(() => []) : []
 }, { immediate: true })
 
 // Checking the code with the municipality (ADN, through the agent) asks
 // for the card's PIN, so it waits for the button; its answer is advice.
 const checkCode = inject('checkMunicipalCode', null)
-const checkable = computed(() => municipal.value && unref(checkCode) && MUNICIPAL_CODE.test(props.values.cTribMun ?? ''))
+const checkable = computed(() => municipal.value && unref(checkCode) && MUNICIPAL_CODE.test(props.values?.cTribMun ?? ''))
 const check = ref(null) // null, {state: 'checking'} or what checkMunicipalCode says
-watch(() => [props.values.cTribNac, props.values.cTribMun], () => { check.value = null })
+watch(() => [props.values?.cTribNac, props.values?.cTribMun], () => { check.value = null })
 async function checkWithMunicipality() {
   check.value = { state: 'checking' }
-  check.value = await unref(checkCode)(props.values.cTribNac ?? '', props.values.cTribMun)
+  check.value = await unref(checkCode)(props.values?.cTribNac ?? '', props.values?.cTribMun)
 }
 const checkText = computed(() => {
   const c = check.value

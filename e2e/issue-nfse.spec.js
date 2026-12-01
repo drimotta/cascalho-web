@@ -59,19 +59,24 @@ test('issues an NFS-e through the web app, the server and the agent', async ({ p
   const fields = { tpEmit: '1', indDest: '0', 'serv/cServ/xDescServ': 'Software engineering' }
   await include(page, 'serv/cServ/cTribMun')
   fields['serv/cServ/cTribMun'] = '001'
-  await include(page, 'serv/cServ/cNBS')
+  // The taker is abroad: the NBS code and foreign trade are asked outright
+  // (Anexo I E0318, E0330), with no opt-in.
+  await required(page, 'serv/cServ/cNBS')
   fields['serv/cServ/cNBS'] = '115011000'
-  await include(page, 'serv/comExt')
+  await required(page, 'serv/comExt')
   Object.assign(fields, {
     'serv/comExt/mdPrestacao': '4', 'serv/comExt/vincPrest': '0', 'serv/comExt/tpMoeda': '840',
     'serv/comExt/mecAFComexP': '01', 'serv/comExt/mecAFComexT': '01', 'serv/comExt/movTempBens': '1',
     'serv/comExt/mdic': '1',
     'valores/trib/tribMun/tribISSQN': '3'
   })
-  await include(page, 'valores/trib/tribMun/cPaisResult')
-  fields['valores/trib/tribMun/cPaisResult'] = 'US'
-  fields['valores/trib/tribMun/tpRetISSQN'] = '1'
   for (const [name, value] of Object.entries(fields)) await set(page, name, value)
+  // An export: its country may be given (E0590); nothing is retained, so
+  // the retention is not asked (E0580), nor a rate (E0602).
+  await include(page, 'valores/trib/tribMun/cPaisResult')
+  await set(page, 'valores/trib/tribMun/cPaisResult', 'US')
+  await expect(page.locator('[name="valores/trib/tribMun/tpRetISSQN"]')).toHaveCount(0)
+  await expect(page.locator('[name^="valores/trib/tribMun/pAliq"]')).toHaveCount(0)
   await totals(page)
   await ibsCbs(page)
 
@@ -116,6 +121,12 @@ async function choose(page, name, label) {
   await expect(page.locator('input[name=competence]')).toBeVisible()
   const select = page.locator(`select[name=${name}]`)
   if (await select.count()) await select.selectOption({ label })
+}
+
+// A part the rules require: asked outright, with no opt-in.
+async function required(page, path) {
+  await expect(page.locator(`[name="${path}/include"]`)).toHaveCount(0)
+  await expect(page.locator(`[name^="${path}"]`).first()).toBeVisible()
 }
 
 // Includes an optional part: a Sim/Não question or a checkbox.

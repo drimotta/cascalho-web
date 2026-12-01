@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The NFS-e form in a browser: the layout of the reuse hint, in both
-// themes and on a phone, and importing an earlier NFS-e XML.
+// themes and on a phone; importing an earlier NFS-e XML; and the Anexo I
+// rules in realistic cases (lib/dps-rules.js), each DPS built and checked
+// by libnfse through the preview.
 import { expect, test } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 
@@ -54,4 +56,69 @@ test('imports an earlier NFS-e XML: new identity and payer, amount and DPS field
   await expect(page.locator('input[name="serv/comExt/tpMoeda"]')).toHaveValue('840')
   await expect(page.locator('select[name="serv/comExt/mdPrestacao"]')).toHaveValue('4')
   await expect(page.locator('input[name=competence]')).toHaveValue('')
+})
+
+// A domestic sale: a Brazilian company paying, the ISSQN due here, not
+// retained, by a provider outside the Simples (all made up).
+test('a domestic NFS-e asks only what applies, and its DPS builds', async ({ page }) => {
+  await newNfse(page)
+  const { web } = stack()
+  const identity = await (await page.request.post(`${web}/api/identities`, { data: {
+    name: 'Domestica Servicos Ltda', document: '22.333.444/0001-81', municipal_registration: '1234567',
+    municipality_code: '3106200', simples_nacional: '1', special_regime: '0'
+  } })).json()
+  const payer = await (await page.request.post(`${web}/api/payers`, { data: {
+    name: 'Cliente Nacional Ltda', document_kind: 'cnpj', document: '11.222.333/0001-81', country: 'BR',
+    municipality_code: '3550308', postal_code: '01310-100', street: 'Av. Paulista', number: '1000',
+    district: 'Bela Vista', language: 'pt-BR'
+  } })).json()
+  await page.reload()
+  await page.locator('select[name=identity_id]').selectOption(String(identity.identity.id))
+  await page.locator('select[name=payer_id]').selectOption(String(payer.payer.id))
+  await page.locator('input[name=amount]').fill('1000')
+  await page.locator('input[name=competence]').fill('2026-11-01')
+  await page.locator('input[type=radio][name=tpEmit][value="1"]').check()
+  await page.locator('input[type=radio][name=indDest][value="0"]').check()
+  const city = page.locator('input[role=combobox][name="serv/locPrest/cLocPrestacao"]')
+  await city.fill('3106200')
+  await city.press('Tab')
+  const service = page.locator('input[role=combobox][name="serv/cServ/cTribNac"]')
+  await service.fill('010101')
+  await service.press('Tab')
+  await page.locator('textarea[name="serv/cServ/xDescServ"]').fill('Desenvolvimento de sistemas')
+  await page.locator('input[type=radio][name="valores/trib/tribMun/tribISSQN"][value="1"]').check()
+  await page.locator('input[type=radio][name="valores/trib/tribMun/tpRetISSQN"][value="1"]').check()
+  // Foreign trade only if wanted (E0330 does not apply); no export country
+  // (E0591), no rate for a provider outside the Simples (E0617); the
+  // suspension and the benefit may be given (E0585, E0533).
+  await expect(page.locator('input[type=radio][name="serv/comExt/include"]').first()).toBeVisible()
+  await expect(page.locator('[name^="valores/trib/tribMun/cPaisResult"]')).toHaveCount(0)
+  await expect(page.locator('[name^="valores/trib/tribMun/pAliq"]')).toHaveCount(0)
+  await expect(page.locator('[name="valores/trib/tribMun/exigSusp/include"]')).toBeVisible()
+  // No construction or event section for software (E0372, E0392).
+  await expect(page.locator('[data-section=work_event]')).toBeHidden()
+  await page.locator('select[name="valores/trib/totTrib/choice"]').selectOption('vTotTrib')
+  for (const n of ['vTotTribFed', 'vTotTribEst', 'vTotTribMun']) await page.locator(`input[name="valores/trib/totTrib/vTotTrib/${n}"]`).fill('0')
+
+  await page.locator('button.preview').click()
+  await expect(page.locator('.modal')).toContainText('Cliente Nacional Ltda')
+  await expect(page.locator('.modal')).toContainText('1000.00')
+  await page.locator('.modal button.cancel').click()
+})
+
+// The taker issuing (tpEmit 2): its motive is asked, the rejected NFS-e's
+// key only for the motive "rejection" (E0029, E0034). Form only: the RFB
+// refuses DPS from takers and intermediaries for now (E9996).
+test('the motive and the rejected key follow who issues', async ({ page }) => {
+  await newNfse(page)
+  await expect(page.locator('[name="cMotivoEmisTI/include"]')).toHaveCount(0)
+  await page.locator('input[type=radio][name=tpEmit][value="2"]').check()
+  await page.locator('[name="cMotivoEmisTI/include"]').check()
+  await expect(page.locator('[name^="chNFSeRej"]')).toHaveCount(0)
+  await page.locator('input[type=radio][name=cMotivoEmisTI][value="4"]').check()
+  await expect(page.locator('input[name=chNFSeRej]')).toBeVisible()
+  await expect(page.locator('[name="chNFSeRej/include"]')).toHaveCount(0)
+  await page.locator('input[type=radio][name=tpEmit][value="1"]').check()
+  await expect(page.locator('[name^="cMotivoEmisTI"]')).toHaveCount(0)
+  await expect(page.locator('[name^="chNFSeRej"]')).toHaveCount(0)
 })
