@@ -3,30 +3,55 @@
      object of the group it belongs to; `prefix` names its inputs.
      Each element is named once: a choice is a picker beside its input (or
      above the chosen group's fields), and an optional element's checkbox
-     carries its name. The official description shows while a field has
-     focus. -->
+     carries its name. A field with a few codes is a question with radio
+     buttons, one with many a list by meaning, a country a list by name,
+     and one that can only have one code is not asked. `flat` is for an
+     element that has a section of its own: no box, and an optional one is
+     a yes-or-no question. The official description shows while a field
+     has focus. -->
 <script setup>
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { addRepeat, choose, chosen, isChoice, isRepeated, setIncluded } from '../lib/dps.js'
+import { codeOptions } from '../lib/codes.js'
+import { countryOptions } from '../lib/countries.js'
 
 const props = defineProps({
   node: { type: Object, required: true },
   values: { type: Object, required: true },
   prefix: { type: String, default: '' },
-  required: { type: Boolean, default: false }
+  required: { type: Boolean, default: false },
+  flat: { type: Boolean, default: false }
 })
-const { t, te } = useI18n()
+const { t, te, locale } = useI18n()
 
-// A field's label in the page language, else its XSD name.
+// A field's label in the page language, else its XSD name; a question
+// where the government's form asks one.
 const label = (node) => (te(`dps_fields.${node.name}`) ? t(`dps_fields.${node.name}`) : node.name)
+const question = (node) => (te(`dps_questions.${node.name}`) ? t(`dps_questions.${node.name}`) : label(node))
 const isLeaf = (node) => node.items.length === 0
+
+const RADIOS = 4
+const LONG_TEXT = ['TSDesc2000', 'TSDescInfCompl']
 
 const path = computed(() => (isChoice(props.node) ? `${props.prefix}choice` : `${props.prefix}${props.node.name}`))
 const optional = computed(() => !isChoice(props.node) && !props.required && props.node.min === 0)
 const present = computed(() => isChoice(props.node) || !optional.value || props.node.name in props.values)
 const leaf = computed(() => !isChoice(props.node) && isLeaf(props.node))
 const repeated = computed(() => !isChoice(props.node) && isRepeated(props.node))
+const fixed = computed(() => leaf.value && props.node.codes?.length === 1 && !optional.value)
+
+// [{value, text}] for a field picked from a list, else null.
+const options = computed(() => {
+  if (!leaf.value) return null
+  if (props.node.codes?.length) return codeOptions(props.node.codes, locale.value)
+  if (props.node.type === 'TSCodPaisISO') {
+    return countryOptions(locale.value, props.values[props.node.name] ?? '').map((c) => ({ value: c.code, text: c.name }))
+  }
+  return null
+})
+const radios = computed(() => options.value && props.node.codes?.length > 0 && options.value.length <= RADIOS)
+const longText = computed(() => LONG_TEXT.includes(props.node.type))
 
 // The chosen member of a choice, if any.
 const picked = computed(() =>
@@ -36,6 +61,10 @@ const pickedLeaf = computed(() => picked.value && isLeaf(picked.value) && !isRep
 
 function list() {
   return props.values[props.node.name]
+}
+
+function set(value) {
+  props.values[props.node.name] = value
 }
 </script>
 
@@ -52,24 +81,38 @@ function list() {
     <template v-else-if="picked && isRepeated(picked)">
       <DpsElement :node="picked" :values="values" :prefix="prefix" required />
     </template>
-    <div v-else-if="picked" class="dps-choice-fields">
+    <div v-else-if="picked" class="dps-choice-fields dps-fields">
       <DpsElement v-for="(child, i) in picked.items" :key="child.name ?? `choice${i}`" :node="child" :values="values[picked.name]" :prefix="`${prefix}${picked.name}/`" />
     </div>
   </div>
 
-  <div v-else-if="leaf && !repeated" class="field dps-field">
+  <template v-else-if="fixed" />
+
+  <div v-else-if="leaf && !repeated" class="field dps-field" :class="{ wide: radios || longText, 'dps-question': radios }">
     <label v-if="optional" class="dps-include">
       <input type="checkbox" :name="`${path}/include`" :checked="present" @change="setIncluded(node, values, $event.target.checked)" />
-      {{ label(node) }}
+      {{ question(node) }}
     </label>
-    <label v-else :for="path" class="field-label">{{ label(node) }}</label>
+    <span v-else-if="radios" class="field-label">{{ question(node) }}</span>
+    <label v-else :for="path" class="field-label">{{ question(node) }}</label>
     <template v-if="present">
-      <input :id="path" :name="path" :aria-label="optional ? label(node) : null" :value="values[node.name]" @input="values[node.name] = $event.target.value" />
-      <small v-if="node.doc" class="field-hint">{{ node.doc }}</small>
+      <div v-if="radios" class="dps-radios" role="radiogroup" :aria-label="question(node)">
+        <label v-for="o in options" :key="o.value" class="choice">
+          <input type="radio" :name="path" :value="o.value" :checked="values[node.name] === o.value" @change="set(o.value)" />
+          {{ o.text }}
+        </label>
+      </div>
+      <select v-else-if="options" :id="path" :name="path" :value="values[node.name]" @change="set($event.target.value)">
+        <option v-if="!values[node.name]" value="">{{ t('common.choose') }}</option>
+        <option v-for="o in options" :key="o.value" :value="o.value">{{ o.text }}</option>
+      </select>
+      <textarea v-else-if="longText" :id="path" :name="path" rows="4" :value="values[node.name]" @input="set($event.target.value)" />
+      <input v-else :id="path" :name="path" :aria-label="optional ? label(node) : null" :value="values[node.name]" @input="set($event.target.value)" />
+      <small v-if="node.doc && !options" class="field-hint">{{ node.doc }}</small>
     </template>
   </div>
 
-  <div v-else-if="repeated" class="field dps-repeated">
+  <div v-else-if="repeated" class="field dps-repeated wide">
     <label v-if="optional" class="dps-include">
       <input type="checkbox" :name="`${path}/include`" :checked="present" @change="setIncluded(node, values, $event.target.checked)" />
       {{ label(node) }}
@@ -80,7 +123,9 @@ function list() {
         <input v-if="leaf" :name="`${path}[${i}]`" :aria-label="`${label(node)} ${i + 1}`" :value="item" @input="list()[i] = $event.target.value" />
         <fieldset v-else class="dps-group">
           <legend>{{ label(node) }} {{ i + 1 }}</legend>
-          <DpsElement v-for="(child, j) in node.items" :key="child.name ?? `choice${j}`" :node="child" :values="item" :prefix="`${path}[${i}]/`" />
+          <div class="dps-fields">
+            <DpsElement v-for="(child, j) in node.items" :key="child.name ?? `choice${j}`" :node="child" :values="item" :prefix="`${path}[${i}]/`" />
+          </div>
         </fieldset>
         <button v-if="list().length > Math.max(node.min, 1)" type="button" class="secondary remove" @click="list().splice(i, 1)">{{ t('common.remove') }}</button>
       </div>
@@ -88,7 +133,20 @@ function list() {
     </template>
   </div>
 
-  <fieldset v-else class="dps-group" :class="{ collapsed: !present }">
+  <div v-else-if="flat" class="dps-flat wide">
+    <div v-if="optional" class="field dps-question">
+      <span class="field-label">{{ question(node) }}</span>
+      <div class="dps-radios" role="radiogroup" :aria-label="question(node)">
+        <label class="choice"><input type="radio" :name="`${path}/include`" value="yes" :checked="present" @change="setIncluded(node, values, true)" /> {{ t('common.yes') }}</label>
+        <label class="choice"><input type="radio" :name="`${path}/include`" value="no" :checked="!present" @change="setIncluded(node, values, false)" /> {{ t('common.no') }}</label>
+      </div>
+    </div>
+    <div v-if="present" class="dps-fields">
+      <DpsElement v-for="(child, i) in node.items" :key="child.name ?? `choice${i}`" :node="child" :values="values[node.name]" :prefix="`${path}/`" />
+    </div>
+  </div>
+
+  <fieldset v-else class="dps-group wide" :class="{ collapsed: !present }">
     <legend :title="node.doc || null">
       <label v-if="optional" class="dps-include">
         <input type="checkbox" :name="`${path}/include`" :checked="present" @change="setIncluded(node, values, $event.target.checked)" />
@@ -96,8 +154,8 @@ function list() {
       </label>
       <template v-else>{{ label(node) }}</template>
     </legend>
-    <template v-if="present">
+    <div v-if="present" class="dps-fields">
       <DpsElement v-for="(child, i) in node.items" :key="child.name ?? `choice${i}`" :node="child" :values="values[node.name]" :prefix="`${path}/`" />
-    </template>
+    </div>
   </fieldset>
 </template>

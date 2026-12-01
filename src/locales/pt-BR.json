@@ -30,7 +30,9 @@
     "choose": "Escolha…",
     "unreachable": "Não foi possível falar com o servidor.",
     "saved": "Salvo.",
-    "remove": "Remover"
+    "remove": "Remover",
+    "yes": "Sim",
+    "no": "Não"
   },
   "identity": {
     "title": "Identidades",
@@ -166,7 +168,27 @@
     },
     "add_another": "+ Adicionar outro",
     "invoice_option": "Fatura nº {number} (vencimento {date})",
-    "reuse_option": "NFS-e {number}: {payer}, competência {competence}"
+    "reuse_option": "NFS-e {number}: {payer}, competência {competence}",
+    "steps": {
+      "people": "Pessoas",
+      "service": "Serviço",
+      "values": "Valores"
+    },
+    "sections": {
+      "general": "Informações gerais",
+      "provider": "Emitente da NFS-e",
+      "taker": "Tomador do serviço",
+      "recipient": "Destinatário do serviço",
+      "intermediary": "Intermediário do serviço",
+      "service": "Serviço prestado",
+      "foreign_trade": "Comércio exterior",
+      "work_event": "Obra e evento",
+      "complementary": "Informações complementares",
+      "values": "Valores do serviço",
+      "taxes": "Tributação",
+      "ibscbs": "IBS e CBS",
+      "other": "Outras informações"
+    }
   },
   "payments": {
     "title": "Pagamentos",
@@ -197,5 +219,20 @@
     },
     "no_candidates": "Nenhum outro pagamento desta identidade e deste tomador para combinar.",
     "key": "Chave de acesso"
+  },
+  "dps_questions": {
+    "tpEmit": "Você vai emitir esta NFS-e como?",
+    "cMotivoEmisTI": "Por que o tomador ou o intermediário emite esta NFS-e?",
+    "indDest": "Quem é o destinatário do serviço?",
+    "dest": "Informar os dados do destinatário?",
+    "interm": "Há um intermediário no serviço?",
+    "subst": "Esta NFS-e substitui outra?",
+    "comExt": "É uma operação de comércio exterior?",
+    "obra": "O serviço é de uma obra?",
+    "atvEvento": "O serviço é de um evento?",
+    "infoCompl": "Informar dados complementares?",
+    "tribISSQN": "Como o ISSQN incide sobre o serviço?",
+    "tpRetISSQN": "O ISSQN é retido?",
+    "opSimpNac": "Situação perante o Simples Nacional"
   }
 }

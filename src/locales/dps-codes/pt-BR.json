@@ -1,0 +1,4 @@
+{
+  "o destinatário é o próprio tomador/adquirente identificado na NFS-e (tomador = adquirente = destinatário)": "O próprio tomador desta NFS-e",
+  "o destinatário não é o próprio adquirente, podendo ser outra pessoa, física ou jurídica (ou equiparada), ou um estabelecimento diferente do indicado como tomador (tomador = adquirente ≠ destinatário)": "Outra pessoa ou outro estabelecimento, diferente do tomador"
+}

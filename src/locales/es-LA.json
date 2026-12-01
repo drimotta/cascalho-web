@@ -30,7 +30,9 @@
     "choose": "Elija…",
     "unreachable": "No se pudo contactar al servidor.",
     "saved": "Guardado.",
-    "remove": "Quitar"
+    "remove": "Quitar",
+    "yes": "Sí",
+    "no": "No"
   },
   "identity": {
     "title": "Identidades",
@@ -166,7 +168,27 @@
     },
     "add_another": "+ Agregar otro",
     "invoice_option": "Factura n.º {number} (vence {date})",
-    "reuse_option": "NFS-e {number}: {payer}, competencia {competence}"
+    "reuse_option": "NFS-e {number}: {payer}, competencia {competence}",
+    "steps": {
+      "people": "Personas",
+      "service": "Servicio",
+      "values": "Valores"
+    },
+    "sections": {
+      "general": "Información general",
+      "provider": "Emisor de la NFS-e",
+      "taker": "Tomador del servicio",
+      "recipient": "Destinatario del servicio",
+      "intermediary": "Intermediario del servicio",
+      "service": "Servicio prestado",
+      "foreign_trade": "Comercio exterior",
+      "work_event": "Obra y evento",
+      "complementary": "Información complementaria",
+      "values": "Valores del servicio",
+      "taxes": "Tributación",
+      "ibscbs": "IBS y CBS",
+      "other": "Otra información"
+    }
   },
   "payments": {
     "title": "Pagos",
@@ -197,5 +219,20 @@
     },
     "no_candidates": "Ningún otro pago de esta identidad y este tomador para combinar.",
     "key": "Clave de acceso"
+  },
+  "dps_questions": {
+    "tpEmit": "¿Cómo emitirá esta NFS-e?",
+    "cMotivoEmisTI": "¿Por qué el tomador o el intermediario emite esta NFS-e?",
+    "indDest": "¿Quién es el destinatario del servicio?",
+    "dest": "¿Informar los datos del destinatario?",
+    "interm": "¿Hay un intermediario en el servicio?",
+    "subst": "¿Esta NFS-e sustituye a otra?",
+    "comExt": "¿Es una operación de comercio exterior?",
+    "obra": "¿El servicio es de una obra?",
+    "atvEvento": "¿El servicio es de un evento?",
+    "infoCompl": "¿Informar datos complementarios?",
+    "tribISSQN": "¿Cómo incide el ISSQN sobre el servicio?",
+    "tpRetISSQN": "¿Se retiene el ISSQN?",
+    "opSimpNac": "Situación ante el Simples Nacional"
   }
 }

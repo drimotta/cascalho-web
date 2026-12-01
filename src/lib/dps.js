@@ -22,7 +22,9 @@ export function formTree(schema) {
   return prune(schema.infDPS.items, '')
 }
 
-const emptyOne = (node) => (isLeaf(node) ? '' : initialValues(node.items))
+// A field that can only have one code starts with it.
+const emptyLeaf = (node) => (node.codes?.length === 1 ? node.codes[0].code : '')
+const emptyOne = (node) => (isLeaf(node) ? emptyLeaf(node) : initialValues(node.items))
 const emptyOf = (node) => (isRepeated(node) ? [emptyOne(node)] : emptyOne(node))
 
 // One more of a repeated field or group.

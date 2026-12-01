@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n'
 import { agent, api } from '../services.js'
 import { issue, recover, settle } from '../lib/issuing.js'
 import { contentOf, formTree, initialValues } from '../lib/dps.js'
+import { layout } from '../lib/layout.js'
 import { toDecimal } from '../lib/money.js'
 import { useDirectory } from '../stores/directory.js'
 import DpsElement from '../components/DpsElement.vue'
@@ -44,6 +45,9 @@ onMounted(async () => {
   openInvoices.value = payments.payments.filter((p) => p.invoice)
   earlier.value = statements.fiscal_statements.filter((s) => s.status === 'authorized')
 })
+
+// The DPS grouped like the government's form: people, service, amounts.
+const steps = computed(() => layout(tree.value, values))
 
 const invoices = computed(() => openInvoices.value.filter((p) =>
   p.identity?.id === form.identity_id && p.payer?.id === form.payer_id))
@@ -143,43 +147,54 @@ const lookUp = () => run(settle, result.value.statement)
     </div>
 
     <form class="statement" @submit.prevent="preview">
-      <EntityPicker v-model="form.identity_id" kind="identity" :error="fieldError('identity_id')" />
-      <EntityPicker v-model="form.payer_id" kind="payer" :error="fieldError('payer_id')" />
+      <nav class="form-steps">
+        <a v-for="(step, n) in steps" :key="step.id" :href="`#${step.id}`"><span class="step-number">{{ n + 1 }}</span><span class="step-name">{{ t(`statement.steps.${step.id}`) }}</span></a>
+      </nav>
+      <p v-if="form.reuse" class="hint">{{ t('statement.dps_fields_reused') }}</p>
 
-      <div class="field linked">
-        <label class="check"><input v-model="form.linkInvoice" type="checkbox" name="link_invoice" /> {{ t('statement.link_invoice') }}</label>
-        <select v-if="form.linkInvoice" v-model="form.invoice_id" name="invoice_id">
-          <option value="">{{ t('common.choose') }}</option>
-          <option v-for="p in invoices" :key="p.invoice.id" :value="String(p.invoice.id)">
-            {{ t('statement.invoice_option', { number: p.invoice.number, date: p.invoice.due_on }) }}
-          </option>
-        </select>
-        <span v-if="fieldError('invoice_id')" class="field-error">{{ fieldError('invoice_id') }}</span>
+      <div v-for="step in steps" :id="step.id" :key="step.id" class="form-step">
+        <h2>{{ t(`statement.steps.${step.id}`) }}</h2>
+        <section v-for="section in step.sections" :key="section.id" class="form-section" :data-section="section.id">
+          <h3>{{ t(`statement.sections.${section.id}`) }}</h3>
+          <template v-if="section.id === 'general'">
+            <div class="dps-fields">
+              <FormField :label="t('statement.competence')" :error="fieldError('competence')">
+                <input v-model="form.competence" type="date" name="competence" />
+              </FormField>
+            </div>
+            <div class="field reused">
+              <label class="check"><input v-model="form.reuse" type="checkbox" name="reuse" /> {{ t('statement.reuse') }}</label>
+              <select v-if="form.reuse" v-model="form.reuse_id" name="reuse_id">
+                <option value="">{{ t('common.choose') }}</option>
+                <option v-for="s in earlier" :key="s.id" :value="String(s.id)">
+                  {{ t('statement.reuse_option', { number: s.nfse_number ?? s.dps_id, payer: s.payer?.name ?? '', competence: s.competence }) }}
+                </option>
+              </select>
+              <span v-if="fieldError('reuse_id')" class="field-error">{{ fieldError('reuse_id') }}</span>
+            </div>
+
+            <div class="field linked">
+              <label class="check"><input v-model="form.linkInvoice" type="checkbox" name="link_invoice" /> {{ t('statement.link_invoice') }}</label>
+              <select v-if="form.linkInvoice" v-model="form.invoice_id" name="invoice_id">
+                <option value="">{{ t('common.choose') }}</option>
+                <option v-for="p in invoices" :key="p.invoice.id" :value="String(p.invoice.id)">
+                  {{ t('statement.invoice_option', { number: p.invoice.number, date: p.invoice.due_on }) }}
+                </option>
+              </select>
+              <span v-if="fieldError('invoice_id')" class="field-error">{{ fieldError('invoice_id') }}</span>
+            </div>
+          </template>
+          <EntityPicker v-if="section.id === 'provider'" v-model="form.identity_id" kind="identity" :error="fieldError('identity_id')" />
+          <EntityPicker v-if="section.id === 'taker'" v-model="form.payer_id" kind="payer" :error="fieldError('payer_id')" />
+          <div class="dps-fields">
+            <FormField v-if="section.id === 'values'" :label="t('statement.amount')" :error="fieldError('amount')">
+              <input v-model="form.amount" name="amount" inputmode="decimal" />
+            </FormField>
+            <DpsElement v-for="(e, i) in section.entries" :key="`${e.prefix}${e.node.name ?? `choice${i}`}`" :node="e.node" :values="e.values" :prefix="e.prefix" flat />
+          </div>
+        </section>
       </div>
-      <div class="field reused">
-        <label class="check"><input v-model="form.reuse" type="checkbox" name="reuse" /> {{ t('statement.reuse') }}</label>
-        <select v-if="form.reuse" v-model="form.reuse_id" name="reuse_id">
-          <option value="">{{ t('common.choose') }}</option>
-          <option v-for="s in earlier" :key="s.id" :value="String(s.id)">
-            {{ t('statement.reuse_option', { number: s.nfse_number ?? s.dps_id, payer: s.payer?.name ?? '', competence: s.competence }) }}
-          </option>
-        </select>
-        <span v-if="fieldError('reuse_id')" class="field-error">{{ fieldError('reuse_id') }}</span>
-      </div>
-
-      <FormField :label="t('statement.amount')" :error="fieldError('amount')">
-        <input v-model="form.amount" name="amount" inputmode="decimal" />
-      </FormField>
-      <FormField :label="t('statement.competence')" :error="fieldError('competence')">
-        <input v-model="form.competence" type="date" name="competence" />
-      </FormField>
-
-      <fieldset class="dps">
-        <legend>{{ t('statement.dps_fields') }}</legend>
-        <p v-if="form.reuse" class="hint">{{ t('statement.dps_fields_reused') }}</p>
-        <DpsElement v-for="(node, i) in tree" :key="node.name ?? `choice${i}`" :node="node" :values="values" />
-        <p v-if="fieldError('content')" class="field-error">{{ fieldError('content') }}</p>
-      </fieldset>
+      <p v-if="fieldError('content')" class="field-error">{{ fieldError('content') }}</p>
 
       <p v-if="generalError" class="form-error" role="alert">{{ generalError }}</p>
       <button type="submit" class="primary preview">{{ t('statement.preview') }}</button>

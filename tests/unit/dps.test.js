@@ -38,6 +38,11 @@ describe('initialValues', () => {
       valores: { vServPrest: {} }
     })
   })
+
+  it('fills in a field that can only have one code', () => {
+    const tree = [{ name: 'finNFSe', min: 1, max: 1, type: 'T', items: [], codes: [{ code: '0', doc: 'NFS-e regular' }] }]
+    expect(initialValues(tree)).toEqual({ finNFSe: '0' })
+  })
 })
 
 describe('choices and optional elements', () => {

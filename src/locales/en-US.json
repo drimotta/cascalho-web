@@ -30,7 +30,9 @@
     "choose": "Choose…",
     "unreachable": "The server cannot be reached.",
     "saved": "Saved.",
-    "remove": "Remove"
+    "remove": "Remove",
+    "yes": "Yes",
+    "no": "No"
   },
   "identity": {
     "title": "Identities",
@@ -166,7 +168,27 @@
     },
     "add_another": "+ Add another",
     "invoice_option": "Invoice #{number} (due {date})",
-    "reuse_option": "NFS-e {number}: {payer}, competence {competence}"
+    "reuse_option": "NFS-e {number}: {payer}, competence {competence}",
+    "steps": {
+      "people": "People",
+      "service": "Service",
+      "values": "Amounts"
+    },
+    "sections": {
+      "general": "General information",
+      "provider": "Issuer of the NFS-e",
+      "taker": "Service taker",
+      "recipient": "Service recipient",
+      "intermediary": "Service intermediary",
+      "service": "Service provided",
+      "foreign_trade": "Foreign trade",
+      "work_event": "Construction work and event",
+      "complementary": "Additional information",
+      "values": "Service amounts",
+      "taxes": "Taxes",
+      "ibscbs": "IBS and CBS",
+      "other": "Other information"
+    }
   },
   "payments": {
     "title": "Payments",
@@ -197,5 +219,20 @@
     },
     "no_candidates": "No other payment of this identity and payer to combine with.",
     "key": "Access key"
+  },
+  "dps_questions": {
+    "tpEmit": "You are issuing this NFS-e as",
+    "cMotivoEmisTI": "Why does the taker or intermediary issue this NFS-e?",
+    "indDest": "Who receives the service?",
+    "dest": "Give the recipient's details?",
+    "interm": "Is there an intermediary?",
+    "subst": "Does this NFS-e replace another?",
+    "comExt": "Is this a foreign trade operation?",
+    "obra": "Is the service for a construction work?",
+    "atvEvento": "Is the service for an event?",
+    "infoCompl": "Add complementary information?",
+    "tribISSQN": "How does ISSQN apply to the service?",
+    "tpRetISSQN": "Is ISSQN withheld?",
+    "opSimpNac": "Simples Nacional status"
   }
 }

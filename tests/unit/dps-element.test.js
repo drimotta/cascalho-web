@@ -7,8 +7,8 @@ import DpsElement from '../../src/components/DpsElement.vue'
 
 const leaf = (name, min = 1, max = 1) => ({ name, min, max, type: 'T', items: [] })
 
-function render(node, values, locale = 'en-US') {
-  return mount(DpsElement, { props: { node, values }, global: { plugins: [createAppI18n(locale)] } })
+function render(node, values, locale = 'en-US', props = {}) {
+  return mount(DpsElement, { props: { node, values, ...props }, global: { plugins: [createAppI18n(locale)] } })
 }
 
 describe('a DPS element', () => {
@@ -110,5 +110,78 @@ describe('a simpler DPS form', () => {
     await wrapper.find('input[name="dest/include"]').setValue(true)
     expect(wrapper.find('input[name="dest/xNome"]').exists()).toBe(true)
     expect(wrapper.text().match(/Destinatário/g)).toHaveLength(1)
+  })
+})
+
+describe('fields asked the way the government\'s form asks them', () => {
+  const group = (name, items, min = 1) => ({ name, min, max: 1, type: 'T', items })
+  const coded = (name, codes) => ({ ...leaf(name), codes: codes.map(([code, doc]) => ({ code, doc })) })
+  const tpEmit = coded('tpEmit', [['1', 'Prestador'], ['2', 'Tomador'], ['3', 'Intermediário']])
+
+  it('asks a field with a few codes as a question with one radio button each', async () => {
+    const values = reactive({ tpEmit: '' })
+    const wrapper = render(tpEmit, values, 'pt-BR')
+    expect(wrapper.find('.field-label').text()).toBe('Você vai emitir esta NFS-e como?')
+    const radios = wrapper.findAll('input[type=radio][name=tpEmit]')
+    expect(radios.map((r) => r.element.closest('label').textContent.trim())).toEqual(['Prestador', 'Tomador', 'Intermediário'])
+    await radios[1].setValue(true)
+    expect(values.tpEmit).toBe('2')
+  })
+
+  it('names the codes in the page language', () => {
+    const wrapper = render(tpEmit, reactive({ tpEmit: '1' }))
+    expect(wrapper.findAll('input[type=radio]').map((r) => r.element.closest('label').textContent.trim()))
+      .toEqual(['Service provider', 'Service taker', 'Intermediary'])
+  })
+
+  it('picks from a list when there are many codes, by meaning', async () => {
+    const node = coded('regEspTrib', [['0', 'Nenhum'], ['1', 'Ato Cooperado (Cooperativa)'], ['2', 'Estimativa'], ['3', 'Microempresa Municipal'], ['9', 'Significado novo'], ['8', '']])
+    const values = reactive({ regEspTrib: '' })
+    const wrapper = render(node, values)
+    const select = wrapper.find('select[name=regEspTrib]')
+    expect(select.findAll('option').map((o) => o.text())).toEqual(['Choose…', 'None', 'Cooperative act (cooperative)', 'Estimate', 'Municipal micro-enterprise', 'Significado novo', '8'])
+    await select.setValue('2')
+    expect(values.regEspTrib).toBe('2')
+  })
+
+  it('does not ask a field that can only have one code', () => {
+    const node = coded('finNFSe', [['0', 'NFS-e regular']])
+    const wrapper = render(node, reactive({ finNFSe: '0' }))
+    expect(wrapper.find('input').exists()).toBe(false)
+    expect(wrapper.find('select').exists()).toBe(false)
+  })
+
+  it('picks a country by name', async () => {
+    const values = reactive({ cPaisPrestacao: '' })
+    const wrapper = render({ ...leaf('cPaisPrestacao'), type: 'TSCodPaisISO' }, values)
+    const select = wrapper.find('select[name=cPaisPrestacao]')
+    expect(select.find('option[value=US]').text()).toBe('United States')
+    await select.setValue('US')
+    expect(values.cPaisPrestacao).toBe('US')
+  })
+
+  it('gives a long description a text area', async () => {
+    const values = reactive({ xDescServ: '' })
+    const wrapper = render({ ...leaf('xDescServ'), type: 'TSDesc2000' }, values)
+    await wrapper.find('textarea[name=xDescServ]').setValue('Consultoria')
+    expect(values.xDescServ).toBe('Consultoria')
+  })
+
+  it('asks for an optional part of a section with yes or no, without another box', async () => {
+    const values = reactive({})
+    const wrapper = render(group('interm', [leaf('xNome')], 0), values, 'pt-BR', { flat: true })
+    expect(wrapper.find('fieldset').exists()).toBe(false)
+    expect(wrapper.find('.field-label').text()).toBe('Há um intermediário no serviço?')
+    const [yes, no] = wrapper.findAll('input[type=radio][name="interm/include"]')
+    expect(no.element.checked).toBe(true)
+    await yes.setValue(true)
+    await wrapper.find('input[name="interm/xNome"]').setValue('Agência')
+    expect(values.interm).toEqual({ xNome: 'Agência' })
+  })
+
+  it('shows a required group of a section without a box around it', () => {
+    const wrapper = render(group('cServ', [leaf('cTribNac')]), reactive({ cServ: { cTribNac: '' } }), 'en-US', { flat: true })
+    expect(wrapper.find('fieldset').exists()).toBe(false)
+    expect(wrapper.find('input[name="cServ/cTribNac"]').exists()).toBe(true)
   })
 })

@@ -74,6 +74,21 @@ describe('a new NFS-e', () => {
     expect(wrapper.find('input[name="serv/cPaisPrestacao"]').exists()).toBe(true)
   })
 
+  it('groups the form like the government\'s: people, service, amounts, in titled sections', async () => {
+    const { wrapper } = await mountView(StatementNewView)
+    expect(wrapper.findAll('nav.form-steps a').map((a) => [a.find('.step-name').text(), a.attributes('href')])).toEqual([
+      ['People', '#people'], ['Service', '#service'], ['Amounts', '#values']
+    ])
+    const section = (id) => wrapper.find(`section.form-section[data-section=${id}]`)
+    expect(section('general').find('h3').text()).toBe('General information')
+    expect(section('general').find('input[name=competence]').exists()).toBe(true)
+    expect(section('general').find('input[name="tpEmit"]').exists()).toBe(true)
+    expect(section('provider').find('.entity-picker-row').exists()).toBe(true)
+    expect(section('taker').find('.entity-picker-row').exists()).toBe(true)
+    expect(section('service').find('input[name="serv/cLocPrestacao"]').exists()).toBe(true)
+    expect(section('values').find('input[name=amount]').exists()).toBe(true)
+  })
+
   it('records what the agent journal kept from an earlier visit', async () => {
     issuing.recover = vi.fn().mockResolvedValue(['DPS5'])
     const { wrapper } = await mountView(StatementNewView)
