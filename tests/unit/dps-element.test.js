@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import { createAppI18n } from '../../src/i18n.js'
 import DpsElement from '../../src/components/DpsElement.vue'
+import { loadTable } from '../../src/lib/code-tables.js'
 
 const leaf = (name, min = 1, max = 1) => ({ name, min, max, type: 'T', items: [] })
 
@@ -156,13 +157,78 @@ describe('fields asked the way the government\'s form asks them', () => {
     expect(wrapper.find('select').exists()).toBe(false)
   })
 
-  it('picks a country by name', async () => {
+  it('picks a country by name, typed into a search', async () => {
+    await loadTable('countries', 'en-US')
     const values = reactive({ cPaisPrestacao: '' })
     const wrapper = render({ ...leaf('cPaisPrestacao'), type: 'TSCodPaisISO' }, values)
-    const select = wrapper.find('select[name=cPaisPrestacao]')
-    expect(select.find('option[value=US]').text()).toBe('United States')
-    await select.setValue('US')
+    await flushPromises()
+    const input = wrapper.find('input[role=combobox][name=cPaisPrestacao]')
+    expect(wrapper.find('label.field-label').attributes('for')).toBe(input.attributes('id'))
+    await input.setValue('united st')
+    await wrapper.find('[role=option]').trigger('mousedown')
     expect(values.cPaisPrestacao).toBe('US')
+  })
+
+  it('finds a municipality by its name, keeping only the IBGE code', async () => {
+    await loadTable('municipalities', 'en-US')
+    const node = { ...leaf('cLocPrestacao'), type: 'TSCodMunIBGE', doc: 'Código do município onde o serviço foi prestado (tabela do IBGE)' }
+    const values = reactive({ cLocPrestacao: '' })
+    const wrapper = render(node, values, 'en-US', { prefix: 'serv/locPrest/' })
+    await flushPromises()
+    expect(wrapper.find('.field-hint').text()).toContain('tabela do IBGE')
+    const input = wrapper.find('input[role=combobox][name="serv/locPrest/cLocPrestacao"]')
+    await input.setValue('belo horiz')
+    expect(wrapper.find('[role=option]').text()).toBe('Belo Horizonte (MG) — 3106200')
+    await wrapper.find('[role=option]').trigger('mousedown')
+    expect(values.cLocPrestacao).toBe('3106200')
+  })
+
+  it('finds the national service code by its description, with room for it', async () => {
+    await loadTable('services', 'en-US')
+    const values = reactive({ cTribNac: '' })
+    const wrapper = render({ ...leaf('cTribNac'), type: 'TSCodTribNac' }, values)
+    await flushPromises()
+    expect(wrapper.find('.dps-field').classes()).toContain('wide')
+    await wrapper.find('input[role=combobox]').setValue('desenvolvimento de sist')
+    await wrapper.find('[role=option]').trigger('mousedown')
+    expect(values.cTribNac).toBe('010101')
+  })
+
+  it('searches an optional code field once it is included', async () => {
+    await loadTable('nbs', 'en-US')
+    const values = reactive({})
+    const wrapper = render({ ...leaf('cNBS', 0), type: 'TSCodNBS' }, values)
+    expect(wrapper.find('input[role=combobox]').exists()).toBe(false)
+    await wrapper.find('input[name="cNBS/include"]').setValue(true)
+    await flushPromises()
+    await wrapper.find('input[role=combobox]').setValue('1.1501.10')
+    await wrapper.find('[role=option]').trigger('mousedown')
+    expect(values.cNBS).toBe('115011000')
+  })
+
+  it('searches the code of a field picked in a choice, as where the service was provided', async () => {
+    await loadTable('municipalities', 'en-US')
+    await loadTable('countries', 'en-US')
+    const node = { choice: [{ ...leaf('cLocPrestacao'), type: 'TSCodMunIBGE' }, { ...leaf('cPaisPrestacao'), type: 'TSCodPaisISO' }], optional: false }
+    const values = reactive({ cLocPrestacao: '' })
+    const wrapper = render(node, values, 'en-US', { prefix: 'serv/locPrest/' })
+    await flushPromises()
+    const row = wrapper.find('.dps-choice-row')
+    const input = row.find('input[role=combobox][name="serv/locPrest/cLocPrestacao"]')
+    expect(input.attributes('aria-label')).toBe('Municipality where provided (IBGE code)')
+    await input.setValue('belo horiz')
+    await row.find('[role=option]').trigger('mousedown')
+    expect(values).toEqual({ cLocPrestacao: '3106200' })
+    await row.find('select').setValue('cPaisPrestacao')
+    await flushPromises()
+    await row.find('input[role=combobox][name="serv/locPrest/cPaisPrestacao"]').setValue('united st')
+    await row.find('[role=option]').trigger('mousedown')
+    expect(values).toEqual({ cPaisPrestacao: 'US' })
+  })
+
+  it('keeps the municipality\'s own service code as text', () => {
+    const wrapper = render({ ...leaf('cTribMun'), type: 'TSCodTribMun' }, reactive({ cTribMun: '001' }))
+    expect(wrapper.find('input[name=cTribMun]').attributes('role')).toBeUndefined()
   })
 
   it('gives a long description a text area', async () => {

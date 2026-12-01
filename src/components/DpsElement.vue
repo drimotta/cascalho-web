@@ -4,8 +4,10 @@
      Each element is named once: a choice is a picker beside its input (or
      above the chosen group's fields), and an optional element's checkbox
      carries its name. A field with a few codes is a question with radio
-     buttons, one with many a list by meaning, a country a list by name,
-     and one that can only have one code is not asked. `flat` is for an
+     buttons, one with many a list by meaning, one whose code comes from a
+     long official table (municipality, service, NBS, country, IBS/CBS) a
+     search by name or code, and one that can only have one code is not
+     asked. `flat` is for an
      element that has a section of its own: no box, and an optional one is
      a yes-or-no question. The official description shows while a field
      has focus. -->
@@ -14,7 +16,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { addRepeat, choose, chosen, isChoice, isRepeated, setIncluded } from '../lib/dps.js'
 import { codeOptions } from '../lib/codes.js'
-import { countryOptions } from '../lib/countries.js'
+import { tableFor } from '../lib/code-tables.js'
+import CodeCombobox from './CodeCombobox.vue'
 
 const props = defineProps({
   node: { type: Object, required: true },
@@ -33,6 +36,8 @@ const isLeaf = (node) => node.items.length === 0
 
 const RADIOS = 4
 const LONG_TEXT = ['TSDesc2000', 'TSDescInfCompl']
+// Tables whose names are long descriptions, given the whole row.
+const LONG_NAMES = ['services', 'nbs', 'cclasstrib', 'indop']
 
 const path = computed(() => (isChoice(props.node) ? `${props.prefix}choice` : `${props.prefix}${props.node.name}`))
 const optional = computed(() => !isChoice(props.node) && !props.required && props.node.min === 0)
@@ -42,22 +47,18 @@ const repeated = computed(() => !isChoice(props.node) && isRepeated(props.node))
 const fixed = computed(() => leaf.value && props.node.codes?.length === 1 && !optional.value)
 
 // [{value, text}] for a field picked from a list, else null.
-const options = computed(() => {
-  if (!leaf.value) return null
-  if (props.node.codes?.length) return codeOptions(props.node.codes, locale.value)
-  if (props.node.type === 'TSCodPaisISO') {
-    return countryOptions(locale.value, props.values[props.node.name] ?? '').map((c) => ({ value: c.code, text: c.name }))
-  }
-  return null
-})
+const options = computed(() => (leaf.value && props.node.codes?.length ? codeOptions(props.node.codes, locale.value) : null))
+// The official table a field is searched in, else null.
+const table = computed(() => (leaf.value ? tableFor(props.node) : null))
 const radios = computed(() => options.value && props.node.codes?.length > 0 && options.value.length <= RADIOS)
-const longText = computed(() => LONG_TEXT.includes(props.node.type))
+const longText = computed(() => LONG_TEXT.includes(props.node.type) || LONG_NAMES.includes(table.value))
 
 // The chosen member of a choice, if any.
 const picked = computed(() =>
   isChoice(props.node) ? props.node.choice.find((c) => c.name in props.values) ?? null : null
 )
 const pickedLeaf = computed(() => picked.value && isLeaf(picked.value) && !isRepeated(picked.value))
+const pickedTable = computed(() => (pickedLeaf.value ? tableFor(picked.value) : null))
 
 function list() {
   return props.values[props.node.name]
@@ -75,7 +76,8 @@ function set(value) {
         <option v-if="node.optional" value="">{{ t('common.none') }}</option>
         <option v-for="c in node.choice" :key="c.name" :value="c.name">{{ label(c) }}</option>
       </select>
-      <input v-if="pickedLeaf" :name="`${prefix}${picked.name}`" :aria-label="label(picked)" :value="values[picked.name]" @input="values[picked.name] = $event.target.value" />
+      <CodeCombobox v-if="pickedTable" :key="picked.name" :name="`${prefix}${picked.name}`" :table="pickedTable" :label="label(picked)" :model-value="values[picked.name] ?? ''" @update:model-value="values[picked.name] = $event" />
+      <input v-else-if="pickedLeaf" :name="`${prefix}${picked.name}`" :aria-label="label(picked)" :value="values[picked.name]" @input="values[picked.name] = $event.target.value" />
       <span v-if="pickedLeaf && picked.doc" class="hint" tabindex="0" :aria-label="picked.doc">?<small class="field-hint" role="tooltip">{{ picked.doc }}</small></span>
     </div>
     <template v-if="picked && isRepeated(picked)">
@@ -109,6 +111,7 @@ function set(value) {
         <option v-if="!values[node.name]" value="">{{ t('common.choose') }}</option>
         <option v-for="o in options" :key="o.value" :value="o.value">{{ o.text }}</option>
       </select>
+      <CodeCombobox v-else-if="table" :id="path" :name="path" :table="table" :label="optional ? label(node) : null" :model-value="values[node.name] ?? ''" @update:model-value="set" />
       <textarea v-else-if="longText" :id="path" :name="path" rows="4" :value="values[node.name]" @input="set($event.target.value)" />
       <input v-else :id="path" :name="path" :aria-label="optional ? label(node) : null" :value="values[node.name]" @input="set($event.target.value)" />
     </template>

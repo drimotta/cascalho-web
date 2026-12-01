@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '../../src/lib/api.js'
 import { fakeApi, flushPromises, mountView } from './helpers.js'
+import { loadTable } from '../../src/lib/code-tables.js'
 
 const services = vi.hoisted(() => ({ api: null, agent: {} }))
 vi.mock('../../src/services.js', () => services)
@@ -34,6 +35,18 @@ describe('identities', () => {
     await flushPromises()
     expect(services.api.patch).toHaveBeenCalledWith('/identities/1', expect.objectContaining({ name: 'Alfa Ltda', address: ['A', 'B'] }))
     expect(wrapper.findAll('tbody tr').map((r) => r.find('td').text())).toEqual(['Alfa Ltda', 'Zeta'])
+  })
+
+  it('finds the identity\'s municipality by name, keeping its IBGE code', async () => {
+    await loadTable('municipalities', 'en-US')
+    const { wrapper } = await mountView(IdentitiesView)
+    await wrapper.findAll('tbody tr')[0].find('button.edit').trigger('click')
+    const input = wrapper.find('.modal input[role=combobox][name=municipality_code]')
+    await input.setValue('belo horiz')
+    await wrapper.find('.modal [role=option]').trigger('mousedown')
+    await wrapper.find('.modal form').trigger('submit')
+    await flushPromises()
+    expect(services.api.patch).toHaveBeenCalledWith('/identities/1', expect.objectContaining({ municipality_code: '3106200' }))
   })
 
   it('creates one, showing the server\'s objections by field', async () => {
@@ -95,7 +108,7 @@ describe('payers', () => {
     const modal = () => wrapper.find('.modal')
     await modal().find('select[name=country]').setValue('BR')
     expect(modal().findAll('select[name=document_kind] option').map((o) => o.element.value)).toEqual(['cnpj', 'cpf'])
-    expect(modal().find('input[name=municipality_code]').exists()).toBe(true)
+    expect(modal().find('input[role=combobox][name=municipality_code]').exists()).toBe(true)
     expect(modal().find('input[name=city]').exists()).toBe(false)
     await modal().find('select[name=country]').setValue('US')
     expect(modal().findAll('select[name=document_kind] option').map((o) => o.element.value)).toEqual(['nif', 'none'])

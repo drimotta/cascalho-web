@@ -101,3 +101,20 @@ legend { font-weight: 600; padding: 0 0.25rem; }
 .dps-flat { display: flex; flex-direction: column; gap: calc(var(--space) * 0.75); }
 .dps-radios { display: flex; flex-direction: column; gap: 0.35rem; }
 .dps-question .field-label { font-weight: 600; }
+
+/* A code searched by name (CodeCombobox): the suggestions drop over the
+   page under the input, never pushing the fields below. */
+.combobox { position: relative; display: flex; flex-direction: column; }
+.combobox > input { width: 100%; box-sizing: border-box; text-overflow: ellipsis; }
+.combobox-list {
+  position: absolute; z-index: 30; top: calc(100% + 0.2rem); left: 0;
+  min-width: 100%; width: max-content; max-width: min(40rem, 90vw); max-height: 18rem; overflow-y: auto;
+  margin: 0; padding: 0.25rem 0; list-style: none;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.18);
+}
+.combobox-option { padding: 0.35rem 0.65rem; cursor: pointer; line-height: 1.35; }
+.combobox-option:hover { background: var(--bg); }
+.combobox-option[aria-selected='true'] { background: var(--accent); color: var(--accent-text); }
+.combobox-status { font-size: 0.8rem; color: var(--text-muted); }
+.combobox-status:empty { display: none; }

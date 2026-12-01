@@ -8,6 +8,7 @@ import { useDirectory } from '../stores/directory.js'
 import { LOCALES } from '../i18n.js'
 import { countryOptions } from '../lib/countries.js'
 import FormField from './FormField.vue'
+import CodeCombobox from './CodeCombobox.vue'
 
 const props = defineProps({ payer: { type: Object, default: null } })
 const emit = defineEmits(['saved', 'cancel'])
@@ -77,7 +78,7 @@ async function save() {
       </select>
     </FormField>
     <FormField v-if="brazilian" :label="t('payer.municipality_code')" :error="fieldError('municipality_code')">
-      <input v-model="form.municipality_code" name="municipality_code" inputmode="numeric" />
+      <CodeCombobox v-model="form.municipality_code" name="municipality_code" table="municipalities" :label="t('payer.municipality_code')" />
     </FormField>
     <template v-else>
       <FormField :label="t('payer.city')" :error="fieldError('city')"><input v-model="form.city" name="city" /></FormField>

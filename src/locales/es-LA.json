@@ -234,5 +234,9 @@
     "tribISSQN": "¿Cómo incide el ISSQN sobre el servicio?",
     "tpRetISSQN": "¿Se retiene el ISSQN?",
     "opSimpNac": "Situación ante el Simples Nacional"
+  },
+  "combobox": {
+    "type_more": "Escriba al menos {n} letras del nombre, o el código",
+    "nothing": "No hay coincidencias"
   }
 }

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-.PHONY: install test e2e build dev
+.PHONY: install test e2e build dev code-tables
 
 install:
 	npm ci
@@ -23,3 +23,9 @@ build: node_modules
 
 dev: node_modules
 	npx vite
+
+# Downloads the official tables behind the NFS-e form's code fields (IBGE
+# municipalities, the NFS-e annexes, the RFB's IBS/CBS codes) into
+# src/data/code-tables, each recording its source and download date.
+code-tables: node_modules
+	node scripts/code-tables/fetch.js

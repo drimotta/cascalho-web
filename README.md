@@ -13,6 +13,7 @@ to [cascalho-server](../cascalho-server), which answers under `/api`.
     make test           # Vitest: libraries and every screen
     make e2e            # Playwright: an NFS-e from the form to a fake RFB
     make build          # dist/, which bin/deploy in cascalho-server ships
+    make code-tables    # re-downloads the official code tables (below)
 
 The end-to-end test (`e2e/stack.py`) brings up a SoftHSM token, a local mTLS
 server standing in for the RFB, nfse-agent with scripted dialogs,
@@ -36,6 +37,28 @@ cascalho-server on a fresh SQLite database and this app built with
 4. An unknown outcome blocks the identity's next DPS until **Look it up**
    settles it. On every visit to the form the page also records what the
    agent's journal kept from an earlier, interrupted visit.
+
+## Code tables
+
+A DPS field whose code comes from a long official table is a search by name
+or code (`src/components/CodeCombobox.vue`): from three letters of a name, or
+from the first digit of a code, it suggests "Name (UF) — code" and stores
+only the code. The tables are bundled in `src/data/code-tables/`, each
+loaded the first time a field needs it, and each records its `source` and
+the date it was `retrieved`:
+
+| Table | Fields | Source |
+| --- | --- | --- |
+| `municipalities.json` | cLocEmi, cLocPrestacao, cMun, cMunNFSeMun, cMunDocFiscal; identity and payer municipality | IBGE, servicodados.ibge.gov.br/api/v1/localidades/municipios |
+| `services.json` | cTribNac | NFS-e Anexo B, Lista de Serviços Nacional |
+| `nbs.json` | cNBS | NFS-e Anexo B, NBS 2.0 |
+| `indop.json` | cIndOp | NFS-e Anexo C, indicador de operação |
+| `cst.json`, `cclasstrib.json` | CST, CSTReg, cClassTrib, cClassTribReg | RFB open data (calculadora de tributos) |
+
+Countries (cPais, cPaisPrestacao, cPaisResult) are named by the browser in
+the page language. `make code-tables` downloads them all again
+(`scripts/code-tables/fetch.js`); when gov.br/nfse publishes a new version of
+an annex, its file name changes, so update the URL there first.
 
 ## Customizing
 

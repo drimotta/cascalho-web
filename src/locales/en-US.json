@@ -234,5 +234,9 @@
     "tribISSQN": "How does ISSQN apply to the service?",
     "tpRetISSQN": "Is ISSQN withheld?",
     "opSimpNac": "Simples Nacional status"
+  },
+  "combobox": {
+    "type_more": "Type at least {n} letters of the name, or the code",
+    "nothing": "Nothing matches"
   }
 }

@@ -25,7 +25,7 @@ test('issues an NFS-e through the web app, the server and the agent', async ({ p
   await identity.locator('textarea[name=address]').fill('Rua das Acácias, 10\nBelo Horizonte, MG')
   await identity.locator('input[name=document]').fill('12.345.678/0001-95')
   await identity.locator('input[name=municipal_registration]').fill('9876543001')
-  await identity.locator('input[name=municipality_code]').fill('3106200')
+  await search(identity, 'municipality_code', 'belo horiz', 'Belo Horizonte (MG) — 3106200')
   await identity.locator('button[type=submit]').click()
   await expect(page.locator('tbody tr')).toHaveText([/Empresa Teste Ltda/])
 
@@ -50,11 +50,10 @@ test('issues an NFS-e through the web app, the server and the agent', async ({ p
   await page.getByRole('link', { name: 'New NFS-e' }).click()
   await page.locator('input[name=amount]').fill('5500')
   await page.locator('input[name=competence]').fill('2026-11-01')
-  const fields = {
-    tpEmit: '1', indDest: '0',
-    'serv/locPrest/cLocPrestacao': '3106200',
-    'serv/cServ/cTribNac': '010101', 'serv/cServ/xDescServ': 'Software engineering'
-  }
+  // Where and what, found by name the way the government's form does.
+  await search(page, 'serv/locPrest/cLocPrestacao', 'Belo Horiz', 'Belo Horizonte (MG) — 3106200')
+  await search(page, 'serv/cServ/cTribNac', 'desenvolvimento de sistemas', 'Análise e desenvolvimento de sistemas. — 01.01.01')
+  const fields = { tpEmit: '1', indDest: '0', 'serv/cServ/xDescServ': 'Software engineering' }
   await include(page, 'serv/cServ/cTribMun')
   fields['serv/cServ/cTribMun'] = '001'
   await include(page, 'serv/cServ/cNBS')
@@ -116,11 +115,25 @@ async function include(page, path) {
   else await page.locator(`input[type=checkbox][name="${path}/include"]`).check()
 }
 
-// Answers a DPS field however the form asks it: radio, dropdown or text.
+// Types into a code field searched by name and picks the suggestion; the
+// field then shows the suggestion and keeps its code.
+async function search(scope, name, text, option) {
+  const field = scope.locator(`input[role=combobox][name="${name}"]`)
+  await field.fill(text)
+  await scope.getByRole('option', { name: option, exact: true }).click()
+  await expect(field).toHaveValue(option)
+}
+
+// Answers a DPS field however the form asks it: radio, dropdown, a code
+// typed in full into a search (taken on leaving it), or text.
 async function set(page, name, value) {
   const radio = page.locator(`input[type=radio][name="${name}"][value="${value}"]`)
   if (await radio.count()) return radio.check()
   const field = page.locator(`[name="${name}"]`).first()
   if ((await field.evaluate((e) => e.tagName)) === 'SELECT') return field.selectOption(value)
-  return field.fill(value)
+  await field.fill(value)
+  if ((await field.getAttribute('role')) === 'combobox') {
+    await field.press('Tab')
+    await expect(field).toHaveValue(/ — /)
+  }
 }

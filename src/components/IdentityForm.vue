@@ -4,6 +4,7 @@ import { reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDirectory } from '../stores/directory.js'
 import FormField from './FormField.vue'
+import CodeCombobox from './CodeCombobox.vue'
 
 const props = defineProps({ identity: { type: Object, default: null } })
 const emit = defineEmits(['saved', 'cancel'])
@@ -59,7 +60,7 @@ const fieldError = (name) => error.value?.field?.(name) ?? null
       <FormField :label="t('identity.address')" :error="fieldError('address')"><textarea v-model="form.address" name="address" rows="3" /></FormField>
       <FormField :label="t('identity.document')" :error="fieldError('document')"><input v-model="form.document" name="document" /></FormField>
       <FormField :label="t('identity.municipal_registration')" :error="fieldError('municipal_registration')"><input v-model="form.municipal_registration" name="municipal_registration" /></FormField>
-      <FormField :label="t('identity.municipality_code')" :error="fieldError('municipality_code')"><input v-model="form.municipality_code" name="municipality_code" inputmode="numeric" /></FormField>
+      <FormField :label="t('identity.municipality_code')" :error="fieldError('municipality_code')"><CodeCombobox v-model="form.municipality_code" name="municipality_code" table="municipalities" :label="t('identity.municipality_code')" /></FormField>
       <FormField :label="t('identity.simples_nacional')" :error="fieldError('simples_nacional')">
         <select v-model="form.simples_nacional" name="simples_nacional">
           <option v-for="o in SIMPLES" :key="o" :value="o">{{ t(`identity.simples_nacional_options.${o}`) }}</option>
