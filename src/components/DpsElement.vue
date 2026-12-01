@@ -76,9 +76,9 @@ function set(value) {
         <option v-for="c in node.choice" :key="c.name" :value="c.name">{{ label(c) }}</option>
       </select>
       <input v-if="pickedLeaf" :name="`${prefix}${picked.name}`" :aria-label="label(picked)" :value="values[picked.name]" @input="values[picked.name] = $event.target.value" />
+      <span v-if="pickedLeaf && picked.doc" class="hint" tabindex="0" :aria-label="picked.doc">?<small class="field-hint" role="tooltip">{{ picked.doc }}</small></span>
     </div>
-    <small v-if="pickedLeaf && picked.doc" class="field-hint">{{ picked.doc }}</small>
-    <template v-else-if="picked && isRepeated(picked)">
+    <template v-if="picked && isRepeated(picked)">
       <DpsElement :node="picked" :values="values" :prefix="prefix" required />
     </template>
     <div v-else-if="picked" class="dps-choice-fields dps-fields">
@@ -89,12 +89,15 @@ function set(value) {
   <template v-else-if="fixed" />
 
   <div v-else-if="leaf && !repeated" class="field dps-field" :class="{ wide: radios || longText, 'dps-question': radios }">
-    <label v-if="optional" class="dps-include">
-      <input type="checkbox" :name="`${path}/include`" :checked="present" @change="setIncluded(node, values, $event.target.checked)" />
-      {{ question(node) }}
-    </label>
-    <span v-else-if="radios" class="field-label">{{ question(node) }}</span>
-    <label v-else :for="path" class="field-label">{{ question(node) }}</label>
+    <div class="field-head">
+      <label v-if="optional" class="dps-include">
+        <input type="checkbox" :name="`${path}/include`" :checked="present" @change="setIncluded(node, values, $event.target.checked)" />
+        {{ question(node) }}
+      </label>
+      <span v-else-if="radios" class="field-label">{{ question(node) }}</span>
+      <label v-else :for="path" class="field-label">{{ question(node) }}</label>
+      <span v-if="node.doc && !options" class="hint" tabindex="0" :aria-label="node.doc">?<small class="field-hint" role="tooltip">{{ node.doc }}</small></span>
+    </div>
     <template v-if="present">
       <div v-if="radios" class="dps-radios" role="radiogroup" :aria-label="question(node)">
         <label v-for="o in options" :key="o.value" class="choice">
@@ -108,7 +111,6 @@ function set(value) {
       </select>
       <textarea v-else-if="longText" :id="path" :name="path" rows="4" :value="values[node.name]" @input="set($event.target.value)" />
       <input v-else :id="path" :name="path" :aria-label="optional ? label(node) : null" :value="values[node.name]" @input="set($event.target.value)" />
-      <small v-if="node.doc && !options" class="field-hint">{{ node.doc }}</small>
     </template>
   </div>
 

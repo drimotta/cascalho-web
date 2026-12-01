@@ -38,6 +38,11 @@ describe('a DPS element', () => {
     const english = render(node, reactive({ cLocPrestacao: '' }))
     expect(english.find('.field-label').text()).toBe('Municipality where provided (IBGE code)')
     expect(english.find('.field-hint').text()).toBe('Código do município onde o serviço foi prestado (tabela do IBGE)')
+    // Behind a "?" beside the label, so showing it never moves the fields
+    // below (which made clicks miss the next checkbox).
+    const tip = english.find('.hint')
+    expect(tip.attributes('tabindex')).toBe('0')
+    expect(tip.find('.field-hint').exists()).toBe(true)
     const portuguese = render(node, reactive({ cLocPrestacao: '' }), 'pt-BR')
     expect(portuguese.find('.field-label').text()).toBe('Município da prestação (código IBGE)')
   })

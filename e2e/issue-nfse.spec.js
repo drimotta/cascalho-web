@@ -51,25 +51,25 @@ test('issues an NFS-e through the web app, the server and the agent', async ({ p
   await page.locator('input[name=amount]').fill('5500')
   await page.locator('input[name=competence]').fill('2026-11-01')
   const fields = {
-    tpEmit: '1', finNFSe: '0', indDest: '0',
+    tpEmit: '1', indDest: '0',
     'serv/locPrest/cLocPrestacao': '3106200',
     'serv/cServ/cTribNac': '010101', 'serv/cServ/xDescServ': 'Software engineering'
   }
-  await page.locator('input[name="serv/cServ/cTribMun/include"]').check()
+  await include(page, 'serv/cServ/cTribMun')
   fields['serv/cServ/cTribMun'] = '001'
-  await page.locator('input[name="serv/cServ/cNBS/include"]').check()
+  await include(page, 'serv/cServ/cNBS')
   fields['serv/cServ/cNBS'] = '115011000'
-  await page.locator('input[name="serv/comExt/include"]').check()
+  await include(page, 'serv/comExt')
   Object.assign(fields, {
     'serv/comExt/mdPrestacao': '4', 'serv/comExt/vincPrest': '0', 'serv/comExt/tpMoeda': '840',
     'serv/comExt/mecAFComexP': '01', 'serv/comExt/mecAFComexT': '01', 'serv/comExt/movTempBens': '1',
     'serv/comExt/mdic': '1',
     'valores/trib/tribMun/tribISSQN': '3'
   })
-  await page.locator('input[name="valores/trib/tribMun/cPaisResult/include"]').check()
+  await include(page, 'valores/trib/tribMun/cPaisResult')
   fields['valores/trib/tribMun/cPaisResult'] = 'US'
   fields['valores/trib/tribMun/tpRetISSQN'] = '1'
-  for (const [name, value] of Object.entries(fields)) await page.locator(`input[name="${name}"]`).fill(value)
+  for (const [name, value] of Object.entries(fields)) await set(page, name, value)
   await totals(page)
   await ibsCbs(page)
 
@@ -95,19 +95,32 @@ test('issues an NFS-e through the web app, the server and the agent', async ({ p
 
 // The federal, state and municipal tax totals: the vTotTrib choice.
 async function totals(page) {
-  const choice = page.locator('select[name="valores/trib/totTrib/choice"]')
-  await choice.selectOption('vTotTrib')
-  for (const n of ['vTotTribFed', 'vTotTribEst', 'vTotTribMun']) {
-    await page.locator(`input[name="valores/trib/totTrib/vTotTrib/${n}"]`).fill('0')
-  }
+  await set(page, 'valores/trib/totTrib/choice', 'vTotTrib')
+  for (const n of ['vTotTribFed', 'vTotTribEst', 'vTotTribMun']) await set(page, `valores/trib/totTrib/vTotTrib/${n}`, '0')
 }
 
 async function ibsCbs(page) {
-  await page.locator('input[name="IBSCBS/include"]').check()
-  await page.locator('input[name="IBSCBS/indFinal/include"]').check()
-  await page.locator('input[name="IBSCBS/indFinal"]').fill('0')
-  await page.locator('input[name="IBSCBS/cIndOp/include"]').check()
-  await page.locator('input[name="IBSCBS/cIndOp"]').fill('100502')
-  await page.locator('input[name="IBSCBS/valores/trib/CST"]').fill('000')
-  await page.locator('input[name="IBSCBS/valores/trib/cClassTrib"]').fill('000001')
+  await include(page, 'IBSCBS')
+  await include(page, 'IBSCBS/indFinal')
+  await set(page, 'IBSCBS/indFinal', '0')
+  await include(page, 'IBSCBS/cIndOp')
+  await set(page, 'IBSCBS/cIndOp', '100502')
+  await set(page, 'IBSCBS/valores/trib/CST', '000')
+  await set(page, 'IBSCBS/valores/trib/cClassTrib', '000001')
+}
+
+// Includes an optional part: a Sim/Não question or a checkbox.
+async function include(page, path) {
+  const yes = page.locator(`input[type=radio][name="${path}/include"][value=yes]`)
+  if (await yes.count()) await yes.check()
+  else await page.locator(`input[type=checkbox][name="${path}/include"]`).check()
+}
+
+// Answers a DPS field however the form asks it: radio, dropdown or text.
+async function set(page, name, value) {
+  const radio = page.locator(`input[type=radio][name="${name}"][value="${value}"]`)
+  if (await radio.count()) return radio.check()
+  const field = page.locator(`[name="${name}"]`).first()
+  if ((await field.evaluate((e) => e.tagName)) === 'SELECT') return field.selectOption(value)
+  return field.fill(value)
 }
