@@ -80,6 +80,31 @@ watch(() => [municipal.value && unref(usedCodes), props.values?.cTribNac], async
   municipalOptions.value = lookup ? await lookup(cTribNac ?? '').catch(() => []) : []
 }, { immediate: true })
 
+// Finding the municipality's codes on ADN (one PIN, through the agent):
+// the page keeps them and offers them from then on.
+const findCodes = inject('findMunicipalCodes', null)
+const findable = computed(() => municipal.value && unref(findCodes) && /^\d{6}$/.test(props.values?.cTribNac ?? ''))
+const finding = ref(null) // null, {state: 'finding'} or what findMunicipalCodes says
+watch(() => props.values?.cTribNac, () => { finding.value = null })
+async function findWithAdn() {
+  finding.value = { state: 'finding' }
+  finding.value = await unref(findCodes)(props.values?.cTribNac ?? '')
+}
+const findText = computed(() => {
+  const f = finding.value
+  if (!f) return ''
+  if (f.state === 'found') return t('municipal_find.found', { n: f.count }, f.count)
+  if (f.state === 'unavailable') {
+    const why = te(`municipal_check.reasons.${f.reason}`) ? t(`municipal_check.reasons.${f.reason}`) : f.reason
+    return t('municipal_find.unavailable', { reason: why })
+  }
+  return t('municipal_find.finding')
+})
+
+// Values the page filled in from ADN, by path.
+const prefilled = inject('prefilled', null)
+const fromAdn = computed(() => Boolean(prefilled?.has(path.value)))
+
 // Checking the code with the municipality (ADN, through the agent) asks
 // for the card's PIN, so it waits for the button; its answer is advice.
 const checkCode = inject('checkMunicipalCode', null)
@@ -170,6 +195,10 @@ function set(value) {
       </select>
       <template v-else-if="municipal">
         <CodeCombobox :id="path" :name="path" :options="municipalOptions" :accept="MUNICIPAL_CODE" :label="optional ? label(node) : null" :model-value="values[node.name] ?? ''" @update:model-value="set" />
+        <div v-if="findable" class="municipal-check-row">
+          <button type="button" class="secondary municipal-find" :disabled="finding?.state === 'finding'" @click="findWithAdn">{{ t('municipal_find.button') }}</button>
+          <span v-if="finding" class="municipal-find-result" role="status">{{ findText }}</span>
+        </div>
         <div v-if="checkable" class="municipal-check-row">
           <button type="button" class="secondary municipal-check" :disabled="check?.state === 'checking'" @click="checkWithMunicipality">{{ t('municipal_check.button') }}</button>
           <span v-if="check" class="municipal-check-result" :class="`municipal-check-${check.state}`" role="status">{{ checkText }}</span>
@@ -178,6 +207,7 @@ function set(value) {
       <CodeCombobox v-else-if="table" :id="path" :name="path" :table="table" :label="optional ? label(node) : null" :model-value="values[node.name] ?? ''" @update:model-value="set" />
       <textarea v-else-if="longText" :id="path" :name="path" rows="4" :value="values[node.name]" @input="set($event.target.value)" />
       <input v-else :id="path" :name="path" :aria-label="optional ? label(node) : null" :value="values[node.name]" @input="set($event.target.value)" />
+      <small v-if="fromAdn" class="prefilled">{{ t('municipal_find.prefilled') }}</small>
     </template>
   </div>
 

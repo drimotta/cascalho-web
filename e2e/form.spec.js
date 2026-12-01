@@ -122,3 +122,21 @@ test('the motive and the rejected key follow who issues', async ({ page }) => {
   await expect(page.locator('[name^="cMotivoEmisTI"]')).toHaveCount(0)
   await expect(page.locator('[name^="chNFSeRej"]')).toHaveCount(0)
 })
+
+// The municipality's codes found on ADN through the agent, with the card's
+// PIN once, then offered by their rate (the stand-in ADN has 001 and 003).
+test("finds the municipality's codes on ADN and offers them", async ({ page }) => {
+  await newNfse(page)
+  const city = page.locator('input[role=combobox][name="serv/locPrest/cLocPrestacao"]')
+  await city.fill('3106200')
+  await city.press('Tab')
+  const service = page.locator('input[role=combobox][name="serv/cServ/cTribNac"]')
+  await service.fill('010101')
+  await service.press('Tab')
+  await page.locator('[name="serv/cServ/cTribMun/include"]').check()
+  await page.locator('button.municipal-find').click()
+  await expect(page.locator('.municipal-find-result')).toHaveText('2 codes found on ADN', { timeout: 30_000 })
+  const code = page.locator('input[role=combobox][name="serv/cServ/cTribMun"]')
+  await code.focus()
+  await expect(page.locator('[role=option]')).toHaveText(['001 (Belo Horizonte · ISS 5.00%)', '003 (Belo Horizonte · ISS 2.00%)'])
+})

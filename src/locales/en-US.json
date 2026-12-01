@@ -48,6 +48,12 @@
       "2": "MEI",
       "3": "ME/EPP"
     },
+    "simples_settlement": "How taxes are settled",
+    "simples_settlement_options": {
+      "1": "All through the Simples Nacional",
+      "2": "Federal through the Simples; ISSQN outside",
+      "3": "Federal and ISSQN outside the Simples"
+    },
     "special_regime": "Special tax regime",
     "special_regime_options": {
       "0": "None",
@@ -56,7 +62,8 @@
       "3": "Municipal microenterprise",
       "4": "Notary or registrar",
       "5": "Self-employed professional",
-      "6": "Professional partnership"
+      "6": "Professional partnership",
+      "9": "Others"
     },
     "logo": "Logo (SVG)",
     "banking": "Banking",
@@ -264,5 +271,12 @@
       "network": "ADN did not answer",
       "token": "card not found"
     }
+  },
+  "municipal_find": {
+    "button": "Find the municipality's codes",
+    "finding": "Asking ADN…",
+    "found": "No code found on ADN | 1 code found on ADN | {n} codes found on ADN",
+    "unavailable": "Could not look them up now ({reason})",
+    "prefilled": "From ADN"
   }
 }

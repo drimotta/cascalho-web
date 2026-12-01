@@ -49,6 +49,20 @@ describe('identities', () => {
     expect(services.api.patch).toHaveBeenCalledWith('/identities/1', expect.objectContaining({ municipality_code: '3106200' }))
   })
 
+  it('asks a ME/EPP how it settles its taxes, and only a ME/EPP (Anexo I E0166)', async () => {
+    const { wrapper } = await mountView(IdentitiesView)
+    await wrapper.findAll('tbody tr')[0].find('button.edit').trigger('click')
+    const modal = () => wrapper.find('.modal')
+    expect(modal().find('select[name=simples_settlement]').exists()).toBe(false)
+    await modal().find('select[name=simples_nacional]').setValue('3')
+    expect(modal().find('select[name=simples_settlement]').findAll('option').map((o) => o.element.value)).toEqual(['', '1', '2', '3'])
+    await modal().find('select[name=simples_settlement]').setValue('2')
+    expect(modal().find('select[name=special_regime] option[value="9"]').text()).toBe('Others')
+    await modal().find('form').trigger('submit')
+    await flushPromises()
+    expect(services.api.patch).toHaveBeenCalledWith('/identities/1', expect.objectContaining({ simples_nacional: '3', simples_settlement: '2' }))
+  })
+
   it('creates one, showing the server\'s objections by field', async () => {
     const { wrapper } = await mountView(IdentitiesView)
     await wrapper.find('button.create-new').trigger('click')

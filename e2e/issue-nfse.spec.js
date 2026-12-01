@@ -91,8 +91,10 @@ test('issues an NFS-e through the web app, the server and the agent', async ({ p
   expect(await danfse.text()).toBe('%PDF-1.4 e2e')
 
   // The agent asked once, for the identity's own certificate.
-  const dialogs = readFileSync(stack().dialogs, 'utf8').trim().split('\n').map((l) => l.split('\t')[0])
-  expect(dialogs.filter((d) => d === 'pick')).toHaveLength(1)
+  // (Other specs may have asked ADN with the card: their dialogs are not
+  // the issue's.)
+  const dialogs = readFileSync(stack().dialogs, 'utf8').trim().split('\n').map((l) => l.split('\t'))
+  expect(dialogs.filter(([kind, title]) => kind === 'pick' && /NFS-e$/.test(title))).toHaveLength(1)
 
   await page.getByRole('link', { name: 'Payments' }).click()
   await expect(page.locator('tbody tr')).toHaveCount(1)
@@ -155,7 +157,8 @@ async function set(page, name, value) {
   await field.fill(value)
   if ((await field.getAttribute('role')) === 'combobox') {
     await field.press('Tab')
-    // Picked from a list ("Name — code"), or a new cTribMun kept as typed.
-    await expect(field).toHaveValue(/ — |^\d{3}$/)
+    // Picked from a list ("Name — code"), a cTribMun ADN gave ("001 (… ISS
+    // 5,00%)"), or a new cTribMun kept as typed.
+    await expect(field).toHaveValue(/ — |^\d{3}( \(.*\))?$/)
   }
 }

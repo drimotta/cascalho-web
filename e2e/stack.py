@@ -87,6 +87,21 @@ class Rfb(http.server.BaseHTTPRequestHandler):
             self._send(200, "application/json", json.dumps({"nfseXmlGZipB64": gz(last)}).encode())
         elif self.path == f"/danfse/{KEY}":
             self._send(200, "application/pdf", b"%PDF-1.4 e2e")
+        # ADN's municipal parameters: Belo Horizonte has 001 and 003 under
+        # 01.01.01 (made-up rates).
+        elif self.path == "/parametrizacao/3106200/convenio":
+            self._send(200, "application/json", json.dumps({
+                "parametrosConvenio": {"aderenteAmbienteNacional": 1, "aderenteEmissorNacional": 1},
+                "mensagem": "ok"}).encode())
+        elif self.path.startswith("/parametrizacao/3106200/01.01.01.") and self.path.endswith("/aliquota") \
+                and self.path.split("/")[3][-3:] in ("001", "003"):
+            service = self.path.split("/")[3]
+            rate = 5.0 if service.endswith("001") else 2.0
+            self._send(200, "application/json", json.dumps({
+                "aliquotas": {service: [{"Incidencia": "SIM", "Aliq": rate, "DtIni": "2023-01-02T00:00:00", "DtFim": None}]},
+                "mensagem": "ok"}).encode())
+        elif self.path.startswith("/parametrizacao/"):
+            self._send(404, "application/json", json.dumps({"aliquotas": None, "mensagem": "none"}).encode())
         else:
             self._send(404, "text/plain", b"")
 

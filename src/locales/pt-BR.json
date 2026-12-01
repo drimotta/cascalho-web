@@ -48,6 +48,12 @@
       "2": "MEI",
       "3": "ME/EPP"
     },
+    "simples_settlement": "Apuração dos tributos",
+    "simples_settlement_options": {
+      "1": "Tudo pelo Simples Nacional",
+      "2": "Federais pelo Simples; ISSQN fora",
+      "3": "Federais e ISSQN fora do Simples"
+    },
     "special_regime": "Regime especial de tributação",
     "special_regime_options": {
       "0": "Nenhum",
@@ -56,7 +62,8 @@
       "3": "Microempresa municipal",
       "4": "Notário ou registrador",
       "5": "Profissional autônomo",
-      "6": "Sociedade de profissionais"
+      "6": "Sociedade de profissionais",
+      "9": "Outros"
     },
     "logo": "Logotipo (SVG)",
     "banking": "Dados bancários",
@@ -264,5 +271,12 @@
       "network": "o ADN não respondeu",
       "token": "cartão não encontrado"
     }
+  },
+  "municipal_find": {
+    "button": "Buscar códigos do município",
+    "finding": "Buscando no ADN…",
+    "found": "Nenhum código encontrado no ADN | 1 código encontrado no ADN | {n} códigos encontrados no ADN",
+    "unavailable": "Não foi possível buscar agora ({reason})",
+    "prefilled": "Do ADN"
   }
 }

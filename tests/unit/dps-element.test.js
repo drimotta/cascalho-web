@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { createAppI18n } from '../../src/i18n.js'
 import DpsElement from '../../src/components/DpsElement.vue'
 import { loadTable } from '../../src/lib/code-tables.js'
@@ -302,7 +302,7 @@ describe('fields asked the way the government\'s form asks them', () => {
       coded('tpRetISSQN', 1, ['1', '2', '3']), leaf('pAliq', 0)
     ] }
     const values = reactive({ valores: { trib: { tribMun: { tribISSQN: '1', tpRetISSQN: '2' } } } })
-    const context = computed(() => ({ root: values, identity: { simples_nacional: '3', special_regime: '0' }, payer: { country: 'US' } }))
+    const context = computed(() => ({ root: values, identity: { simples_nacional: '3', simples_settlement: '1', special_regime: '0' }, payer: { country: 'US' } }))
     const wrapper = mount(DpsElement, {
       props: { node: tribMun, values: values.valores.trib, prefix: 'valores/trib/', flat: true },
       global: { plugins: [createAppI18n('en-US')], provide: { dpsContext: context } }
@@ -352,6 +352,41 @@ describe('fields asked the way the government\'s form asks them', () => {
     expect(wrapper.find('input[name="serv/comExt/nDI"]').exists()).toBe(true)
     expect(wrapper.find('[name="serv/comExt/nDI/include"]').exists()).toBe(false)
     expect(wrapper.find('[name="serv/comExt/nRE/include"]').exists()).toBe(true)
+  })
+
+  it('finds the municipality\'s codes on ADN when asked, then offers them', async () => {
+    let found = false
+    const lookup = vi.fn(async () => (found ? [{ code: '003', name: '', detail: 'ISS 2,00%' }] : []))
+    const find = vi.fn(async () => { found = true; return { state: 'found', count: 1 } })
+    const node = { name: 'cServ', min: 1, max: 1, type: 'T', items: [{ ...leaf('cTribNac'), type: 'TSCodTribNac' }, { ...leaf('cTribMun', 0), type: 'TCCodTribMun' }] }
+    const values = reactive({ cServ: { cTribNac: '010101', cTribMun: '' } })
+    const version = ref(0)
+    const wrapper = mount(DpsElement, {
+      props: { node, values, flat: true },
+      global: { plugins: [createAppI18n('en-US')], provide: {
+        municipalServiceCodes: computed(() => { void version.value; return (c) => lookup(c) }),
+        findMunicipalCodes: async (cTribNac) => { const r = await find(cTribNac); version.value++; return r }
+      } }
+    })
+    await flushPromises()
+    await wrapper.find('[name="cServ/cTribMun/include"]').setValue(true)
+    const button = wrapper.find('button.municipal-find')
+    expect(button.text()).toBe('Find the municipality\'s codes')
+    await button.trigger('click')
+    await flushPromises()
+    expect(find).toHaveBeenCalledWith('010101')
+    expect(wrapper.find('.municipal-find-result').text()).toBe('1 code found on ADN')
+    await wrapper.find('input[role=combobox][name="cServ/cTribMun"]').trigger('focus')
+    expect(wrapper.findAll('[role=option]').map((o) => o.text())).toEqual(['003 (ISS 2,00%)'])
+  })
+
+  it('says where a value came from ADN', () => {
+    const values = reactive({ vServMoeda: '250.00' })
+    const wrapper = mount(DpsElement, {
+      props: { node: leaf('vServMoeda'), values, prefix: 'serv/comExt/' },
+      global: { plugins: [createAppI18n('en-US')], provide: { prefilled: reactive(new Set(['serv/comExt/vServMoeda'])) } }
+    })
+    expect(wrapper.find('.prefilled').text()).toBe('From ADN')
   })
 
   it('keeps the municipality\'s own service code as text', () => {

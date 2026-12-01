@@ -74,8 +74,9 @@ const CASES = [
   ['E0600', 'valores/trib/tribMun/pAliq', root(), identity({ simples_nacional: '2' }), brazilian, { shown: false }],
   ['E0604', 'valores/trib/tribMun/pAliq', root(), identity({ simples_nacional: '3', special_regime: '2' }), brazilian, { shown: false }],
   ['E0617', 'valores/trib/tribMun/pAliq', root(), identity(), brazilian, { shown: false }],
-  ['E0625', 'valores/trib/tribMun/pAliq', root(), identity({ simples_nacional: '3' }), brazilian, { shown: false }],
-  ['E0621', 'valores/trib/tribMun/pAliq', root({ 'valores/trib/tribMun/tpRetISSQN': '2' }), identity({ simples_nacional: '3' }), brazilian, { shown: true, required: true }],
+  ['E0625', 'valores/trib/tribMun/pAliq', root(), identity({ simples_nacional: '3', simples_settlement: '1' }), brazilian, { shown: false }],
+  ['E0621', 'valores/trib/tribMun/pAliq', root({ 'valores/trib/tribMun/tpRetISSQN': '2' }), identity({ simples_nacional: '3', simples_settlement: '1' }), brazilian, { shown: true, required: true }],
+  ['E0635', 'valores/trib/tribMun/pAliq', root(), identity({ simples_nacional: '3', simples_settlement: '2' }), brazilian, { shown: false }],
   ['E0676', 'valores/trib/tribFed', root(), identity({ simples_nacional: '2' }), brazilian, { shown: false }],
   ['E0676', 'valores/trib/tribFed', root(), identity(), brazilian, { shown: true, required: false }],
   ['E0720', 'valores/trib/tribFed/vRetCSLL', { piscofins: { tpRetPisCofins: '0' } }, identity(), brazilian, { shown: false }],
@@ -96,6 +97,23 @@ const CASES = [
   ['E0952', 'IBSCBS/valores/gReeRepRes/documentos/xTpReeRepRes', { tpReeRepRes: '99' }, identity(), brazilian, { shown: true, required: true }],
   ['E0952', 'IBSCBS/valores/gReeRepRes/documentos/xTpReeRepRes', { tpReeRepRes: '01' }, identity(), brazilian, { shown: false }]
 ]
+
+// The municipality of incidence without an active convênio, as ADN said.
+const INACTIVE = [
+  ['E0619', identity(), {}, { shown: true, required: true }],
+  ['E0628', identity({ simples_nacional: '3', simples_settlement: '1' }), { 'valores/trib/tribMun/tpRetISSQN': '2' }, { shown: true, required: true }],
+  ['E0631', identity({ simples_nacional: '3', simples_settlement: '1' }), {}, { shown: false }],
+  ['E0640', identity({ simples_nacional: '3', simples_settlement: '3' }), {}, { shown: true, required: true }]
+]
+
+describe('the rate (pAliq) where the convênio is not active', () => {
+  it.each(INACTIVE)('%s', (code, id, over, expected) => {
+    const r = root(over)
+    const state = ruleState('valores/trib/tribMun/pAliq', r.valores.trib.tribMun, { root: r, identity: id, payer: brazilian, agreementActive: false })
+    expect(state).toMatchObject(expected)
+    expect(state.rule.codes).toContain(code)
+  })
+})
 
 describe('the Anexo I rules', () => {
   it.each(CASES)('%s: %s', (code, path, values, id, payer, expected) => {

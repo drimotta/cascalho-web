@@ -17,9 +17,10 @@
 // and 3 that query them), the export scenarios of EXPORTACAO_EMISSÃO_NFS-e
 // (E0529, E0530, and cPaisResult's E0590 beyond "only for exports"), and
 // the RFB calculator's flags for gTribRegular and gDif (E0964, E0972).
-// pAliq assumes the municipality of incidence has an active convênio, as
-// any municipality issuing through the national system does, and that a
-// ME/EPP settles the ISSQN through the Simples (regApTribSN 1).
+// pAliq takes the convênio of the municipality of incidence from ADN
+// (context.agreementActive) when the codes were looked up there, and
+// otherwise assumes it active, as for any municipality issuing through
+// the national system.
 
 const at = (values, path) => path.split('/').reduce((v, k) => (v == null ? undefined : v[k]), values)
 const has = (values, path) => at(values, path) !== undefined
@@ -33,6 +34,22 @@ const simples = (c) => c.identity?.simples_nacional
 const mei = (c) => simples(c) === '2'
 const specialRegime = (c) => (c.identity?.special_regime ?? '0') !== '0'
 const taxable = (c) => (tribISSQN(c) ?? '1') === '1'
+const settlement = (c) => c.identity?.simples_settlement
+const retained = (c) => ['2', '3'].includes(tpRetISSQN(c))
+
+// pAliq, past E0600 (MEI), E0602 (not taxable) and E0604 (special regime):
+// a provider outside the Simples gives it only where the convênio is not
+// active (E0617, E0619); a ME/EPP settling through the Simples only when
+// the ISSQN is retained (E0621, E0625, E0628, E0631); a ME/EPP settling
+// the ISSQN outside it only where the convênio is not active (E0635,
+// E0640).
+function rateAsked(c) {
+  if (!taxable(c) || mei(c) || specialRegime(c)) return false
+  const active = c.agreementActive !== false
+  if (simples(c) === '1') return !active
+  if (simples(c) === '3') return settlement(c) === '1' ? retained(c) : !active
+  return false
+}
 
 // Where foreign trade shows: the taker abroad, the intermediary abroad, a
 // country as the place of service.
@@ -92,9 +109,8 @@ export const RULES = [
     when: (c) => taxable(c) && !mei(c) && !specialRegime(c), required: () => true, otherwise: '1'
   },
   {
-    path: 'valores/trib/tribMun/pAliq', codes: 'E0600 E0602 E0604 E0617 E0621 E0625',
-    when: (c) => taxable(c) && simples(c) === '3' && !specialRegime(c) && ['2', '3'].includes(tpRetISSQN(c)),
-    required: () => true
+    path: 'valores/trib/tribMun/pAliq', codes: 'E0600 E0602 E0604 E0617 E0619 E0621 E0625 E0628 E0631 E0635 E0640',
+    when: rateAsked, required: () => true
   },
   // Federal taxes
   { path: 'valores/trib/tribFed', codes: 'E0675 E0676', when: (c) => !mei(c) },

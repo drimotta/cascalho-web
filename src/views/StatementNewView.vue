@@ -3,14 +3,14 @@
      and the agent signs and sends it. Whatever the agent answers is
      recorded on the server, including an outcome nobody knows yet. -->
 <script setup>
-import { computed, onMounted, provide, reactive, ref } from 'vue'
+import { computed, onMounted, provide, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { agent, api } from '../services.js'
 import { issue, recover, settle } from '../lib/issuing.js'
 import { contentOf, formTree, initialValues, valuesFrom } from '../lib/dps.js'
 import { layout } from '../lib/layout.js'
 import { ruleState } from '../lib/dps-rules.js'
-import { checkMunicipalCode, municipalServiceCodes } from '../lib/municipal-codes.js'
+import { checkMunicipalCode, findMunicipalCodes, municipalServiceCodes } from '../lib/municipal-codes.js'
 import { toDecimal } from '../lib/money.js'
 import { useDirectory } from '../stores/directory.js'
 import DpsElement from '../components/DpsElement.vue'
@@ -19,31 +19,48 @@ import FormField from '../components/FormField.vue'
 import ModalDialog from '../components/ModalDialog.vue'
 
 const AGENT_ERRORS = ['agent_not_running', 'pin', 'pin_locked', 'certificate_mismatch', 'token', 'cancelled', 'network']
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const directory = useDirectory()
 
 const tree = ref([])
 const values = reactive({})
 const form = reactive({ identity_id: null, payer_id: null, amount: '', competence: '', linkInvoice: false, invoice_id: '', reuse: false, reuse_id: '' })
-// The cTribMun codes the chosen identity used before, for DpsElement.
+const currentIdentity = computed(() => directory.identities.find((i) => i.id === form.identity_id) ?? null)
+const environment = ref('staging')
+// The municipality of the service, else the identity's (as for an export),
+// and the competence (else today): what ADN is asked about.
+const placeOfService = () => values.serv?.locPrest?.cLocPrestacao || currentIdentity.value?.municipality_code || ''
+const competence = () => form.competence || new Date().toISOString().slice(0, 10)
+const cnpj = () => currentIdentity.value?.document?.replace(/\D/g, '') || undefined
+
+// The cTribMun codes offered (DpsElement): those the identity used before
+// and those ADN gave for the municipality. A new list from ADN bumps
+// codesVersion, which makes DpsElement ask again.
+const codesVersion = ref(0)
+const offered = ref([])
+const adnList = ref(null)
 provide('municipalServiceCodes', computed(() => {
   const identityId = form.identity_id
-  return (cTribNac) => municipalServiceCodes(api, identityId, cTribNac)
+  const municipality = placeOfService()
+  void codesVersion.value
+  return async (cTribNac) => {
+    const entries = await municipalServiceCodes(api, identityId, cTribNac, municipality, locale.value)
+    offered.value = [...entries]
+    adnList.value = entries.adn
+    return entries
+  }
 }))
-// Checking a cTribMun with the municipality of the service (else the
-// identity's, as for an export) on the competence date, with the card.
-const environment = ref('staging')
-provide('checkMunicipalCode', (cTribNac, cTribMun) => {
-  const identity = directory.identities.find((i) => i.id === form.identity_id)
-  return checkMunicipalCode(agent, {
-    environment: environment.value,
-    municipality: values.serv?.locPrest?.cLocPrestacao || identity?.municipality_code || '',
-    cTribNac,
-    cTribMun,
-    date: form.competence || new Date().toISOString().slice(0, 10),
-    cnpj: identity?.document?.replace(/\D/g, '') || undefined
+provide('findMunicipalCodes', async (cTribNac) => {
+  const found = await findMunicipalCodes(agent, api, {
+    environment: environment.value, municipality: placeOfService(), cTribNac, date: competence(), cnpj: cnpj()
   })
+  codesVersion.value++
+  return found
 })
+// Checking a cTribMun with the municipality, with the card.
+provide('checkMunicipalCode', (cTribNac, cTribMun) => checkMunicipalCode(agent, {
+  environment: environment.value, municipality: placeOfService(), cTribNac, cTribMun, date: competence(), cnpj: cnpj()
+}))
 const openInvoices = ref([])
 const earlier = ref([])
 const recovered = ref([])
@@ -99,14 +116,37 @@ const importedText = computed(() => {
   return [t('statement.import.done', { number: a.nfse_number ?? '' }), part('identity', a.identity), part('payer', a.payer)].join(' ')
 })
 
-// What the Anexo I rules (lib/dps-rules.js) look at: the whole form, and
-// the identity and payer chosen.
+// What the Anexo I rules (lib/dps-rules.js) look at: the whole form, the
+// identity and payer chosen, and whether ADN said the municipality has an
+// active convênio (when its codes were looked up there).
 const dpsContext = computed(() => ({
   root: values,
-  identity: directory.identities.find((i) => i.id === form.identity_id) ?? null,
-  payer: directory.payers.find((p) => p.id === form.payer_id) ?? null
+  identity: currentIdentity.value,
+  payer: directory.payers.find((p) => p.id === form.payer_id) ?? null,
+  agreementActive: adnList.value ? Boolean(adnList.value.agreement) : undefined
 }))
 provide('dpsContext', dpsContext)
+
+// The rate (pAliq) of the cTribMun chosen, from ADN, filled in where the
+// rules ask for it and nobody has typed one; marked until it is changed.
+const prefilled = reactive(new Set())
+provide('prefilled', prefilled)
+const PALIQ = 'valores/trib/tribMun/pAliq'
+const adnRate = computed(() => {
+  const tribMun = values.valores?.trib?.tribMun
+  const entry = offered.value.find((e) => e.code === values.serv?.cServ?.cTribMun)
+  if (!tribMun || entry?.rate == null || !ruleState(PALIQ, tribMun, dpsContext.value).shown) return null
+  return entry.rate.toFixed(2)
+})
+watch(adnRate, (rate) => {
+  const tribMun = values.valores?.trib?.tribMun
+  if (rate === null || !tribMun || (tribMun.pAliq && !prefilled.has(PALIQ))) return
+  tribMun.pAliq = rate
+  prefilled.add(PALIQ)
+})
+watch(() => values.valores?.trib?.tribMun?.pAliq, (value) => {
+  if (prefilled.has(PALIQ) && value !== adnRate.value) prefilled.delete(PALIQ)
+})
 
 // The DPS grouped like the government's form: people, service, amounts.
 // A section whose parts the rules all leave out is hidden, but stays in

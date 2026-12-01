@@ -76,6 +76,8 @@ export function createAgent({ base = AGENT_URL, fetch = globalThis.fetch.bind(gl
     journal: () => paired('GET', '/v1/journal').then((b) => b.entries),
     forget: (dpsId) => paired('DELETE', `/v1/journal/${encodeURIComponent(dpsId)}`),
     // {environment, municipality, c_trib_nac, c_trib_mun, date, cnpj}
-    municipalRate: (query) => paired('POST', '/v1/municipal_rate', query)
+    municipalRate: (query) => paired('POST', '/v1/municipal_rate', query),
+    // {environment, municipality, c_trib_nac, date, cnpj}
+    municipalCodes: (query) => paired('POST', '/v1/municipal_codes', query)
   }
 }

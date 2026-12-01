@@ -199,6 +199,50 @@ describe('a new NFS-e', () => {
     expect(wrapper.find('[data-section=work_event]').isVisible()).toBe(false)
   })
 
+  it('finds the municipality\'s codes on ADN with the card, and fills the rate in where the rules ask for it', async () => {
+    let listed = false
+    services.agent.municipalCodes = vi.fn().mockResolvedValue({ agreement: { aderenteEmissorNacional: 1 }, codes: [{ code: '003', rate: 2, incidence: 'SIM' }] })
+    const coded = (name, codes, min = 1) => ({ ...leaf(name, min), codes: codes.map((code) => ({ code, doc: code })) })
+    services.api = api({
+      'GET /identities': { identities: [{ ...identity(1, 'Drimotta'), municipality_code: '3106200', simples_nacional: '3', simples_settlement: '1', special_regime: '0' }] },
+      'GET /payers': { payers: [{ ...payer(5, 'Cliente'), country: 'BR' }] },
+      'GET /dps_schema': { ...schema, infDPS: { ...schema.infDPS, items: [...schema.infDPS.items.slice(0, 3),
+        { name: 'serv', min: 1, max: 1, type: 'T', items: [
+          { name: 'cServ', min: 1, max: 1, type: 'T', items: [{ ...leaf('cTribNac'), type: 'TSCodTribNac' }, { ...leaf('cTribMun', 0), type: 'TCCodTribMun' }] }
+        ] },
+        { name: 'valores', min: 1, max: 1, type: 'T', items: [{ name: 'trib', min: 1, max: 1, type: 'T', items: [{ name: 'tribMun', min: 1, max: 1, type: 'T', items: [
+          coded('tribISSQN', ['1', '2', '3', '4']), coded('tpRetISSQN', ['1', '2', '3']), leaf('pAliq', 0)
+        ] }] }] }
+      ] } },
+      'POST /municipal_code_lists': (body) => { posted.push(body); listed = true; return {} },
+      'GET /municipal_service_codes': () => ({ municipal_service_codes: listed ? [{ code: '003', description: null, municipality_code: '3106200', rate: 2 }] : [],
+        adn: listed ? { agreement: { aderenteEmissorNacional: 1 }, stale: false } : null })
+    })
+    await Promise.all([loadTable('services', 'en-US'), loadTable('municipalities')])
+    const { wrapper } = await mountView(StatementNewView)
+    await wrapper.find('input[name=competence]').setValue('2026-11-01')
+    await wrapper.find('input[type=radio][name="valores/trib/tribMun/tribISSQN"][value="1"]').setValue(true)
+    await wrapper.find('input[type=radio][name="valores/trib/tribMun/tpRetISSQN"][value="2"]').setValue(true)
+    const nac = wrapper.find('input[name="serv/cServ/cTribNac"]')
+    await nac.setValue('010101')
+    await nac.trigger('blur')
+    await wrapper.find('input[name="serv/cServ/cTribMun/include"]').setValue(true)
+    await flushPromises()
+    await wrapper.find('button.municipal-find').trigger('click')
+    await flushPromises()
+    expect(services.agent.municipalCodes).toHaveBeenCalledWith({ environment: 'staging', municipality: '3106200', c_trib_nac: '010101', date: '2026-11-01', cnpj: '12345678000195' })
+    expect(posted).toContainEqual({ municipality: '3106200', c_trib_nac: '010101', agreement: { aderenteEmissorNacional: 1 }, codes: [{ code: '003', rate: 2, incidence: 'SIM' }] })
+    const mun = wrapper.find('input[role=combobox][name="serv/cServ/cTribMun"]')
+    await mun.trigger('focus')
+    expect(wrapper.findAll('[role=option]').map((o) => o.text())).toEqual(['003 (Belo Horizonte · ISS 2.00%)'])
+    await wrapper.find('[role=option]').trigger('mousedown')
+    await flushPromises()
+    // A ME/EPP settling through the Simples, the ISSQN retained: the rate is
+    // asked (E0621), and ADN's fills it in.
+    expect(wrapper.find('input[name="valores/trib/tribMun/pAliq"]').element.value).toBe('2.00')
+    expect(wrapper.find('.prefilled').text()).toBe('From ADN')
+  })
+
   it('records what the agent journal kept from an earlier visit', async () => {
     issuing.recover = vi.fn().mockResolvedValue(['DPS5'])
     const { wrapper } = await mountView(StatementNewView)

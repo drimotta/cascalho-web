@@ -13,7 +13,9 @@ const directory = useDirectory()
 
 const BANKING = ['holder', 'location', 'bank', 'bank_address', 'swift', 'iban', 'routing', 'branch', 'account']
 const SIMPLES = ['1', '2', '3']
-const REGIMES = ['0', '1', '2', '3', '4', '5', '6']
+// regEspTrib; and regApTribSN, which only a ME/EPP has (Anexo I E0166).
+const REGIMES = ['0', '1', '2', '3', '4', '5', '6', '9']
+const SETTLEMENTS = ['1', '2', '3']
 
 const given = props.identity ?? {}
 const form = reactive({
@@ -23,6 +25,7 @@ const form = reactive({
   municipal_registration: given.municipal_registration ?? '',
   municipality_code: given.municipality_code ?? '',
   simples_nacional: given.simples_nacional ?? '1',
+  simples_settlement: given.simples_settlement ?? '',
   special_regime: given.special_regime ?? '0',
   banking: Object.fromEntries(BANKING.map((k) => [k, given.banking?.[k] ?? '']))
 })
@@ -64,6 +67,12 @@ const fieldError = (name) => error.value?.field?.(name) ?? null
       <FormField :label="t('identity.simples_nacional')" :error="fieldError('simples_nacional')">
         <select v-model="form.simples_nacional" name="simples_nacional">
           <option v-for="o in SIMPLES" :key="o" :value="o">{{ t(`identity.simples_nacional_options.${o}`) }}</option>
+        </select>
+      </FormField>
+      <FormField v-if="form.simples_nacional === '3'" :label="t('identity.simples_settlement')" :error="fieldError('simples_settlement')">
+        <select v-model="form.simples_settlement" name="simples_settlement">
+          <option value="">{{ t('common.choose') }}</option>
+          <option v-for="o in SETTLEMENTS" :key="o" :value="o">{{ t(`identity.simples_settlement_options.${o}`) }}</option>
         </select>
       </FormField>
       <FormField :label="t('identity.special_regime')" :error="fieldError('special_regime')">

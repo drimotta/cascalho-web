@@ -6,17 +6,39 @@
 // agent and the card.
 import { loadTable } from './code-tables.js'
 
-export async function municipalServiceCodes(api, identityId, cTribNac) {
-  if (!identityId || !cTribNac) return []
-  const [{ municipal_service_codes: codes }, towns] = await Promise.all([
-    api.get('/municipal_service_codes', { query: { identity_id: identityId, c_trib_nac: cTribNac } }),
+// The codes used before need the identity, ADN's the municipality.
+// The entries for a CodeCombobox, with `adn` (when the municipality was
+// looked up there: {fetched_at, agreement, stale}). A code ADN gave is
+// named by its rate until a NFS-e names it.
+export async function municipalServiceCodes(api, identityId, cTribNac, municipality = '', locale = 'pt-BR') {
+  if (!cTribNac || (!identityId && !municipality)) return Object.assign([], { adn: null })
+  const query = { c_trib_nac: cTribNac }
+  if (identityId) query.identity_id = identityId
+  if (municipality) query.municipality = municipality
+  const [{ municipal_service_codes: codes, adn = null }, towns] = await Promise.all([
+    api.get('/municipal_service_codes', { query }),
     loadTable('municipalities')
   ])
-  return codes.map((c) => ({
-    code: c.code,
-    name: c.description ?? '',
-    detail: towns.find((t) => t.code === c.municipality_code)?.name
-  }))
+  const percent = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const entries = codes.map((c) => {
+    const parts = [towns.find((t) => t.code === c.municipality_code)?.name, c.rate == null ? null : `ISS ${percent.format(c.rate)}%`].filter(Boolean)
+    return { code: c.code, name: c.description ?? '', detail: parts.length ? parts.join(' · ') : undefined, rate: c.rate ?? undefined }
+  })
+  return Object.assign(entries, { adn })
+}
+
+// Asks the agent (one PIN) for the municipality's codes under the
+// cTribNac on ADN, and keeps them on the server: {state: 'found', count}
+// or {state: 'unavailable', reason}.
+export async function findMunicipalCodes(agent, api, { environment, municipality, cTribNac, date, cnpj }) {
+  if (!municipality) return { state: 'unavailable', reason: 'no_municipality' }
+  try {
+    const found = await agent.municipalCodes({ environment, municipality, c_trib_nac: cTribNac, date, cnpj })
+    await api.post('/municipal_code_lists', { municipality, c_trib_nac: cTribNac, ...found })
+    return { state: 'found', count: found.codes.length }
+  } catch (e) {
+    return { state: 'unavailable', reason: e.code ?? 'error' }
+  }
 }
 
 // {state: 'accepted', rate, incidence} | {state: 'unknown_code'} |
