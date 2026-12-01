@@ -207,5 +207,21 @@
   "gReeRepRes": "Reimbursements and pass-throughs",
   "tpReeRepRes": "Amount type",
   "xTpReeRepRes": "Amount description",
-  "vlrReeRepRes": "Amount"
+  "vlrReeRepRes": "Amount",
+  "tpEmit": "Who issues the DPS",
+  "tpAmb": "Environment",
+  "dhEmi": "Issue date and time",
+  "verAplic": "Application version",
+  "serie": "DPS series",
+  "nDPS": "DPS number",
+  "dCompet": "Competence date",
+  "cLocEmi": "Issuing municipality (IBGE code)",
+  "prest": "Provider",
+  "toma": "Taker",
+  "regTrib": "Tax regimes",
+  "opSimpNac": "Simples Nacional option",
+  "regApTribSN": "Assessment regime (Simples Nacional)",
+  "regEspTrib": "Special tax regime",
+  "vServ": "Service amount",
+  "infDPS": "DPS"
 }

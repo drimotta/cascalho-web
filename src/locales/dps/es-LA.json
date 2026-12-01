@@ -207,5 +207,21 @@
   "gReeRepRes": "Reembolsos, transferencias y resarcimientos",
   "tpReeRepRes": "Tipo de valor",
   "xTpReeRepRes": "Descripción del valor",
-  "vlrReeRepRes": "Valor"
+  "vlrReeRepRes": "Valor",
+  "tpEmit": "Emisor de la DPS",
+  "tpAmb": "Ambiente",
+  "dhEmi": "Fecha y hora de emisión",
+  "verAplic": "Versión de la aplicación",
+  "serie": "Serie de la DPS",
+  "nDPS": "Número de la DPS",
+  "dCompet": "Fecha de competencia",
+  "cLocEmi": "Municipio emisor (código IBGE)",
+  "prest": "Prestador",
+  "toma": "Tomador",
+  "regTrib": "Regímenes de tributación",
+  "opSimpNac": "Opción por el Simples Nacional",
+  "regApTribSN": "Régimen de apuración (Simples Nacional)",
+  "regEspTrib": "Régimen especial de tributación",
+  "vServ": "Valor del servicio",
+  "infDPS": "DPS"
 }
