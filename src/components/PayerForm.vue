@@ -6,11 +6,12 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useDirectory } from '../stores/directory.js'
 import { LOCALES } from '../i18n.js'
+import { countryOptions } from '../lib/countries.js'
 import FormField from './FormField.vue'
 
 const props = defineProps({ payer: { type: Object, default: null } })
 const emit = defineEmits(['saved', 'cancel'])
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const directory = useDirectory()
 
 const FIELDS = ['name', 'document_kind', 'document', 'no_nif_reason', 'country', 'municipality_code', 'postal_code',
@@ -19,6 +20,7 @@ const given = props.payer ?? {}
 const form = reactive(Object.fromEntries(FIELDS.map((f) => [f, given[f] ?? ''])))
 if (!form.country) form.country = 'BR'
 if (!form.language) form.language = 'pt-BR'
+const countries = computed(() => countryOptions(locale.value, given.country ?? ''))
 
 const brazilian = computed(() => form.country.trim().toUpperCase() === 'BR')
 const kinds = computed(() => (brazilian.value ? ['cnpj', 'cpf'] : ['nif', 'none']))
@@ -55,7 +57,11 @@ async function save() {
 <template>
   <form class="payer-form" @submit.prevent.stop="save">
     <FormField :label="t('payer.name')" :error="fieldError('name')"><input v-model="form.name" name="name" /></FormField>
-    <FormField :label="t('payer.country')" :error="fieldError('country')"><input v-model="form.country" name="country" maxlength="2" /></FormField>
+    <FormField :label="t('payer.country')" :error="fieldError('country')">
+      <select v-model="form.country" name="country">
+        <option v-for="c in countries" :key="c.code" :value="c.code">{{ c.name }}</option>
+      </select>
+    </FormField>
     <FormField :label="t('payer.document_kind')" :error="fieldError('document_kind')">
       <select v-model="form.document_kind" name="document_kind">
         <option v-for="k in kinds" :key="k" :value="k">{{ t(`payer.document_kinds.${k}`) }}</option>

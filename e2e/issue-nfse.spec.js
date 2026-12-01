@@ -33,7 +33,7 @@ test('issues an NFS-e through the web app, the server and the agent', async ({ p
   await page.locator('button.create-new').click()
   const payer = page.locator('.modal')
   await payer.locator('input[name=name]').fill('Example Corp')
-  await payer.locator('input[name=country]').fill('US')
+  await payer.locator('select[name=country]').selectOption('US')
   await payer.locator('select[name=document_kind]').selectOption('none')
   await payer.locator('select[name=no_nif_reason]').selectOption('2')
   await payer.locator('input[name=city]').fill('Austin')

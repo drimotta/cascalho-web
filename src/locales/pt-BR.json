@@ -88,7 +88,7 @@
       "1": "Dispensado do NIF",
       "2": "Não exigido"
     },
-    "country": "País (código de 2 letras)",
+    "country": "País",
     "municipality_code": "Código IBGE do município",
     "postal_code": "CEP / código postal",
     "city": "Cidade",
