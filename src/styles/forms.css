@@ -60,6 +60,15 @@ legend { font-weight: 600; padding: 0 0.25rem; }
 .dps-group, .dps-choice { background: var(--bg); }
 .dps-include { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
 .field-hint { font-size: 0.8rem; color: var(--text-muted); line-height: 1.35; }
+/* The official description only while its field is being filled in. */
+.dps-field .field-hint, .dps-choice .field-hint { display: none; }
+.dps-field:focus-within .field-hint, .dps-choice:focus-within .field-hint { display: block; }
+.dps-choice { display: flex; flex-direction: column; gap: 0.5rem; }
+.dps-choice-row { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; gap: 0.5rem; }
+.dps-choice-row select:only-child { grid-column: 1 / -1; }
+.dps-choice-fields { display: flex; flex-direction: column; gap: 0.75rem; }
+.dps-group.collapsed { border: none; padding: 0; margin: 0; }
+.dps-group > legend .dps-include { font-weight: inherit; }
 .dps-repeated-item { display: flex; gap: 0.5rem; }
 
 @media (max-width: 40rem) {

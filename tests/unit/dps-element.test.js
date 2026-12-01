@@ -63,3 +63,52 @@ describe('a DPS element', () => {
     expect(wrapper.find('.field-hint').exists()).toBe(false)
   })
 })
+
+describe('a simpler DPS form', () => {
+  const group = (name, items, min = 1) => ({ name, min, max: 1, type: 'T', items })
+
+  it('shows a choice of fields as a picker beside one input, with no "one of" box', async () => {
+    const node = { choice: [leaf('CNPJ'), leaf('CPF')], optional: false }
+    const values = reactive({ CNPJ: '' })
+    const wrapper = render(node, values, 'pt-BR')
+    expect(wrapper.find('legend').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Um de')
+    const row = wrapper.find('.dps-choice-row')
+    expect(row.find('select[name="choice"]').exists()).toBe(true)
+    await row.find('input[name="CNPJ"]').setValue('12345678000190')
+    expect(values.CNPJ).toBe('12345678000190')
+    expect(wrapper.findAll('.field-label')).toHaveLength(0)
+  })
+
+  it('shows the fields of a chosen group in place, without another box', async () => {
+    const node = { choice: [group('endNac', [leaf('cMun')]), group('endExt', [leaf('xCidade')])], optional: false }
+    const values = reactive({ endNac: { cMun: '' } })
+    const wrapper = render(node, values)
+    expect(wrapper.find('fieldset').exists()).toBe(false)
+    await wrapper.find('select').setValue('endExt')
+    await wrapper.find('input[name="endExt/xCidade"]').setValue('Lisboa')
+    expect(values).toEqual({ endExt: { xCidade: 'Lisboa' } })
+  })
+
+  it('names an optional field once, on its checkbox', async () => {
+    const values = reactive({})
+    const wrapper = render(leaf('fone', 0), values, 'pt-BR')
+    const include = wrapper.find('input[name="fone/include"]')
+    expect(wrapper.find('.dps-include').text()).toBe('Telefone')
+    await include.setValue(true)
+    await wrapper.find('input[name="fone"]').setValue('5511999999999')
+    expect(values.fone).toBe('5511999999999')
+    expect(wrapper.text().match(/Telefone/g)).toHaveLength(1)
+  })
+
+  it('puts an optional group\'s checkbox in its title', async () => {
+    const values = reactive({})
+    const wrapper = render(group('dest', [leaf('xNome')], 0), values, 'pt-BR')
+    expect(wrapper.find('legend input[name="dest/include"]').exists()).toBe(true)
+    expect(wrapper.find('legend').text()).toBe('Destinatário')
+    expect(wrapper.find('input[name="dest/xNome"]').exists()).toBe(false)
+    await wrapper.find('input[name="dest/include"]').setValue(true)
+    expect(wrapper.find('input[name="dest/xNome"]').exists()).toBe(true)
+    expect(wrapper.text().match(/Destinatário/g)).toHaveLength(1)
+  })
+})

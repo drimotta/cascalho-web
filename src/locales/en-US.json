@@ -133,7 +133,6 @@
     "competence": "Competence date",
     "dps_fields": "DPS fields",
     "dps_fields_reused": "The fields come from the reused NFS-e; fill in only what changes.",
-    "add_optional": "Include {name}",
     "choose_one": "One of",
     "preview": "Preview",
     "preview_title": "Check before signing",
