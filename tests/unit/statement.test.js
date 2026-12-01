@@ -109,6 +109,39 @@ describe('a new NFS-e', () => {
     expect(services.api.get).toHaveBeenCalledWith('/municipal_service_codes', { query: { identity_id: 1, c_trib_nac: '010101' } })
   })
 
+  it('checks the municipal service code with the place of the service, the competence and the identity\'s card', async () => {
+    services.agent.municipalRate = vi.fn().mockResolvedValue({ found: true, incidence: 'SIM', rate: 2 })
+    services.api = api({
+      'GET /identities': { identities: [{ ...identity(1, 'Drimotta'), municipality_code: '3106200' }] },
+      'GET /dps_schema': { ...schema, infDPS: { ...schema.infDPS, items: [...schema.infDPS.items.slice(0, 3), { name: 'serv', min: 1, max: 1, type: 'T', items: [
+        { name: 'locPrest', min: 1, max: 1, type: 'T', items: [{ choice: [{ ...leaf('cLocPrestacao'), type: 'TSCodMunIBGE' }, { ...leaf('cPaisPrestacao'), type: 'TSCodPaisISO' }], optional: false }] },
+        { name: 'cServ', min: 1, max: 1, type: 'T', items: [{ ...leaf('cTribNac'), type: 'TSCodTribNac' }, { ...leaf('cTribMun', 0), type: 'TCCodTribMun' }] }
+      ] }] } },
+      'GET /municipal_service_codes': { municipal_service_codes: [] }
+    })
+    await Promise.all([loadTable('services', 'en-US'), loadTable('municipalities')])
+    const { wrapper } = await mountView(StatementNewView)
+    await wrapper.find('input[name=competence]').setValue('2026-11-01')
+    const place = wrapper.find('input[name="serv/locPrest/cLocPrestacao"]')
+    await place.setValue('3550308')
+    await place.trigger('blur')
+    const nac = wrapper.find('input[name="serv/cServ/cTribNac"]')
+    await nac.setValue('010101')
+    await nac.trigger('blur')
+    await wrapper.find('input[name="serv/cServ/cTribMun/include"]').setValue(true)
+    await flushPromises()
+    const mun = wrapper.find('input[name="serv/cServ/cTribMun"]')
+    await mun.setValue('003')
+    await mun.trigger('blur')
+    await flushPromises()
+    await wrapper.find('button.municipal-check').trigger('click')
+    await flushPromises()
+    expect(services.agent.municipalRate).toHaveBeenCalledWith({
+      environment: 'staging', municipality: '3550308', c_trib_nac: '010101', c_trib_mun: '003', date: '2026-11-01', cnpj: '12345678000195'
+    })
+    expect(wrapper.find('.municipal-check-result').text()).toBe('Accepted by the municipality — ISS 2.00%')
+  })
+
   it('records what the agent journal kept from an earlier visit', async () => {
     issuing.recover = vi.fn().mockResolvedValue(['DPS5'])
     const { wrapper } = await mountView(StatementNewView)

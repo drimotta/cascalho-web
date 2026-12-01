@@ -118,3 +118,10 @@ legend { font-weight: 600; padding: 0 0.25rem; }
 .combobox-option[aria-selected='true'] { background: var(--accent); color: var(--accent-text); }
 .combobox-status { font-size: 0.8rem; color: var(--text-muted); }
 .combobox-status:empty { display: none; }
+
+/* Checking a cTribMun with the municipality: a button and its answer. */
+.municipal-check-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.35rem; }
+.municipal-check-result { font-size: 0.85rem; }
+.municipal-check-accepted { color: var(--text); }
+.municipal-check-unknown_code { color: var(--danger); }
+.municipal-check-unavailable, .municipal-check-checking { color: var(--text-muted); }

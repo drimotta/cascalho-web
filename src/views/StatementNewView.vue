@@ -9,7 +9,7 @@ import { agent, api } from '../services.js'
 import { issue, recover, settle } from '../lib/issuing.js'
 import { contentOf, formTree, initialValues } from '../lib/dps.js'
 import { layout } from '../lib/layout.js'
-import { municipalServiceCodes } from '../lib/municipal-codes.js'
+import { checkMunicipalCode, municipalServiceCodes } from '../lib/municipal-codes.js'
 import { toDecimal } from '../lib/money.js'
 import { useDirectory } from '../stores/directory.js'
 import DpsElement from '../components/DpsElement.vue'
@@ -29,6 +29,20 @@ provide('municipalServiceCodes', computed(() => {
   const identityId = form.identity_id
   return (cTribNac) => municipalServiceCodes(api, identityId, cTribNac)
 }))
+// Checking a cTribMun with the municipality of the service (else the
+// identity's, as for an export) on the competence date, with the card.
+const environment = ref('staging')
+provide('checkMunicipalCode', (cTribNac, cTribMun) => {
+  const identity = directory.identities.find((i) => i.id === form.identity_id)
+  return checkMunicipalCode(agent, {
+    environment: environment.value,
+    municipality: values.serv?.locPrest?.cLocPrestacao || identity?.municipality_code || '',
+    cTribNac,
+    cTribMun,
+    date: form.competence || new Date().toISOString().slice(0, 10),
+    cnpj: identity?.document?.replace(/\D/g, '') || undefined
+  })
+})
 const openInvoices = ref([])
 const earlier = ref([])
 const recovered = ref([])
@@ -47,6 +61,7 @@ onMounted(async () => {
     api.get('/payments', { query: { status: 'missing_nfse' } }), api.get('/fiscal_statements')
   ])
   tree.value = formTree(schema)
+  environment.value = schema.environment
   Object.assign(values, initialValues(tree.value))
   openInvoices.value = payments.payments.filter((p) => p.invoice)
   earlier.value = statements.fiscal_statements.filter((s) => s.status === 'authorized')

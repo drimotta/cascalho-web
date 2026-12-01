@@ -62,6 +62,32 @@ const municipalOptions = ref([])
 watch(() => [municipal.value && unref(usedCodes), props.values.cTribNac], async ([lookup, cTribNac]) => {
   municipalOptions.value = lookup ? await lookup(cTribNac ?? '').catch(() => []) : []
 }, { immediate: true })
+
+// Checking the code with the municipality (ADN, through the agent) asks
+// for the card's PIN, so it waits for the button; its answer is advice.
+const checkCode = inject('checkMunicipalCode', null)
+const checkable = computed(() => municipal.value && unref(checkCode) && MUNICIPAL_CODE.test(props.values.cTribMun ?? ''))
+const check = ref(null) // null, {state: 'checking'} or what checkMunicipalCode says
+watch(() => [props.values.cTribNac, props.values.cTribMun], () => { check.value = null })
+async function checkWithMunicipality() {
+  check.value = { state: 'checking' }
+  check.value = await unref(checkCode)(props.values.cTribNac ?? '', props.values.cTribMun)
+}
+const checkText = computed(() => {
+  const c = check.value
+  if (!c) return ''
+  if (c.state === 'accepted') {
+    if (!c.incidence) return t('municipal_check.accepted_no_iss')
+    if (c.rate === null) return t('municipal_check.accepted')
+    const rate = new Intl.NumberFormat(locale.value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(c.rate)
+    return t('municipal_check.accepted_rate', { rate })
+  }
+  if (c.state === 'unavailable') {
+    const why = te(`municipal_check.reasons.${c.reason}`) ? t(`municipal_check.reasons.${c.reason}`) : c.reason
+    return t('municipal_check.unavailable', { reason: why })
+  }
+  return t(`municipal_check.${c.state}`)
+})
 const radios = computed(() => options.value && props.node.codes?.length > 0 && options.value.length <= RADIOS)
 const longText = computed(() => LONG_TEXT.includes(props.node.type) || LONG_NAMES.includes(table.value))
 
@@ -123,7 +149,13 @@ function set(value) {
         <option v-if="!values[node.name]" value="">{{ t('common.choose') }}</option>
         <option v-for="o in options" :key="o.value" :value="o.value">{{ o.text }}</option>
       </select>
-      <CodeCombobox v-else-if="municipal" :id="path" :name="path" :options="municipalOptions" :accept="MUNICIPAL_CODE" :label="optional ? label(node) : null" :model-value="values[node.name] ?? ''" @update:model-value="set" />
+      <template v-else-if="municipal">
+        <CodeCombobox :id="path" :name="path" :options="municipalOptions" :accept="MUNICIPAL_CODE" :label="optional ? label(node) : null" :model-value="values[node.name] ?? ''" @update:model-value="set" />
+        <div v-if="checkable" class="municipal-check-row">
+          <button type="button" class="secondary municipal-check" :disabled="check?.state === 'checking'" @click="checkWithMunicipality">{{ t('municipal_check.button') }}</button>
+          <span v-if="check" class="municipal-check-result" :class="`municipal-check-${check.state}`" role="status">{{ checkText }}</span>
+        </div>
+      </template>
       <CodeCombobox v-else-if="table" :id="path" :name="path" :table="table" :label="optional ? label(node) : null" :model-value="values[node.name] ?? ''" @update:model-value="set" />
       <textarea v-else-if="longText" :id="path" :name="path" rows="4" :value="values[node.name]" @input="set($event.target.value)" />
       <input v-else :id="path" :name="path" :aria-label="optional ? label(node) : null" :value="values[node.name]" @input="set($event.target.value)" />

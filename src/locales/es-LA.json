@@ -239,5 +239,22 @@
     "type_more": "Escriba al menos {n} letras del nombre, o el código",
     "nothing": "No hay coincidencias",
     "new_code": "Código nuevo: {code}"
+  },
+  "municipal_check": {
+    "button": "Verificar con el municipio",
+    "checking": "Verificando…",
+    "accepted": "Aceptado por el municipio",
+    "accepted_rate": "Aceptado por el municipio — ISS {rate}%",
+    "accepted_no_iss": "Aceptado por el municipio — sin incidencia de ISS",
+    "unknown_code": "El municipio no usa este código",
+    "unavailable": "No se pudo verificar ahora ({reason}); aún puede emitir",
+    "reasons": {
+      "agent_not_running": "el agente no está abierto",
+      "cancelled": "cancelado",
+      "pin": "PIN incorrecto",
+      "no_municipality": "falta el municipio de la prestación",
+      "network": "el ADN no respondió",
+      "token": "tarjeta no encontrada"
+    }
   }
 }

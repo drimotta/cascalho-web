@@ -86,4 +86,15 @@ describe('agent', () => {
     expect(fetch.mock.calls[3][0]).toBe('http://127.0.0.1:1917/v1/journal/DPS1')
     expect(fetch.mock.calls[3][1].method).toBe('DELETE')
   })
+
+  it('asks whether a municipality has a service code, with the card', async () => {
+    store.setItem('nfse-agent-token', 'T1')
+    const answer = { service: '01.01.01.001', found: true, incidence: 'SIM', rate: 5, valid_from: '2023-01-02', valid_to: null, message: 'ok' }
+    fetch.mockResolvedValueOnce(reply(200, { paired: true })).mockResolvedValueOnce(reply(200, answer))
+    const query = { environment: 'staging', municipality: '3106200', c_trib_nac: '010101', c_trib_mun: '001', date: '2026-12-01', cnpj: '12345678000195' }
+    expect(await agent.municipalRate(query)).toEqual(answer)
+    const [url, init] = fetch.mock.calls[1]
+    expect(url).toBe('http://127.0.0.1:1917/v1/municipal_rate')
+    expect(JSON.parse(init.body)).toEqual(query)
+  })
 })

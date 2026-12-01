@@ -239,5 +239,22 @@
     "type_more": "Type at least {n} letters of the name, or the code",
     "nothing": "Nothing matches",
     "new_code": "A new code: {code}"
+  },
+  "municipal_check": {
+    "button": "Check with the municipality",
+    "checking": "Checking…",
+    "accepted": "Accepted by the municipality",
+    "accepted_rate": "Accepted by the municipality — ISS {rate}%",
+    "accepted_no_iss": "Accepted by the municipality — no ISS due",
+    "unknown_code": "The municipality does not use this code",
+    "unavailable": "Could not check now ({reason}); you can still issue",
+    "reasons": {
+      "agent_not_running": "the agent is not running",
+      "cancelled": "cancelled",
+      "pin": "wrong PIN",
+      "no_municipality": "the place of service is missing",
+      "network": "ADN did not answer",
+      "token": "card not found"
+    }
   }
 }

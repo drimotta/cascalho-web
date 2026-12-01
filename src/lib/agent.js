@@ -74,6 +74,8 @@ export function createAgent({ base = AGENT_URL, fetch = globalThis.fetch.bind(gl
     issue: (environment, unsignedXml) => paired('POST', '/v1/issue', { environment, unsigned_xml: unsignedXml }),
     settle: (dpsId) => paired('POST', '/v1/settle', { dps_id: dpsId }),
     journal: () => paired('GET', '/v1/journal').then((b) => b.entries),
-    forget: (dpsId) => paired('DELETE', `/v1/journal/${encodeURIComponent(dpsId)}`)
+    forget: (dpsId) => paired('DELETE', `/v1/journal/${encodeURIComponent(dpsId)}`),
+    // {environment, municipality, c_trib_nac, c_trib_mun, date, cnpj}
+    municipalRate: (query) => paired('POST', '/v1/municipal_rate', query)
   }
 }

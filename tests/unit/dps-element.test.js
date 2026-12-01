@@ -247,6 +247,36 @@ describe('fields asked the way the government\'s form asks them', () => {
     expect(remembered).toHaveBeenLastCalledWith('010201')
   })
 
+  it('checks a municipal service code with the municipality when asked, and never blocks on it', async () => {
+    const answers = [{ state: 'accepted', rate: 5, incidence: true }, { state: 'unknown_code' }, { state: 'unavailable', reason: 'agent_not_running' }]
+    const check = vi.fn(async () => answers.shift())
+    const node = { name: 'cServ', min: 1, max: 1, type: 'T', items: [{ ...leaf('cTribNac'), type: 'TSCodTribNac' }, { ...leaf('cTribMun', 0), type: 'TCCodTribMun' }] }
+    const values = reactive({ cServ: { cTribNac: '010101', cTribMun: '' } })
+    const wrapper = mount(DpsElement, {
+      props: { node, values, flat: true },
+      global: { plugins: [createAppI18n('en-US')], provide: { municipalServiceCodes: async () => [], checkMunicipalCode: check } }
+    })
+    await flushPromises()
+    expect(wrapper.find('button.municipal-check').exists()).toBe(false)
+    values.cServ.cTribMun = '001'
+    await flushPromises()
+    const button = wrapper.find('button.municipal-check')
+    expect(button.text()).toBe('Check with the municipality')
+    await button.trigger('click')
+    await flushPromises()
+    expect(check).toHaveBeenCalledWith('010101', '001')
+    expect(wrapper.find('.municipal-check-result').text()).toBe('Accepted by the municipality — ISS 5.00%')
+    await button.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.municipal-check-result').text()).toBe('The municipality does not use this code')
+    await button.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.municipal-check-result').text()).toBe('Could not check now (the agent is not running); you can still issue')
+    values.cServ.cTribMun = '002'
+    await flushPromises()
+    expect(wrapper.find('.municipal-check-result').exists()).toBe(false)
+  })
+
   it('keeps the municipality\'s own service code as text', () => {
     const wrapper = render({ ...leaf('cTribMun'), type: 'TSCodTribMun' }, reactive({ cTribMun: '001' }))
     expect(wrapper.find('input[name=cTribMun]').attributes('role')).toBeUndefined()
