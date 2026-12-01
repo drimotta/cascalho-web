@@ -7,8 +7,8 @@ import DpsElement from '../../src/components/DpsElement.vue'
 
 const leaf = (name, min = 1, max = 1) => ({ name, min, max, type: 'T', items: [] })
 
-function render(node, values) {
-  return mount(DpsElement, { props: { node, values }, global: { plugins: [createAppI18n('en-US')] } })
+function render(node, values, locale = 'en-US') {
+  return mount(DpsElement, { props: { node, values }, global: { plugins: [createAppI18n(locale)] } })
 }
 
 describe('a DPS element', () => {
@@ -31,5 +31,35 @@ describe('a DPS element', () => {
     await wrapper.find('button.add-another').trigger('click')
     await wrapper.find('input[name="xItemPed[1]"]').setValue('B')
     expect(values.xItemPed).toEqual(['', 'B'])
+  })
+
+  it('labels a field in the page language, with the official description as help', () => {
+    const node = { ...leaf('cLocPrestacao'), doc: 'Código do município onde o serviço foi prestado (tabela do IBGE)' }
+    const english = render(node, reactive({ cLocPrestacao: '' }))
+    expect(english.find('.field-label').text()).toBe('Municipality where provided (IBGE code)')
+    expect(english.find('.field-hint').text()).toBe('Código do município onde o serviço foi prestado (tabela do IBGE)')
+    const portuguese = render(node, reactive({ cLocPrestacao: '' }), 'pt-BR')
+    expect(portuguese.find('.field-label').text()).toBe('Município da prestação (código IBGE)')
+  })
+
+  it('labels groups, choices and optional parts', () => {
+    const node = {
+      name: 'serv', min: 1, max: 1, type: 'T', items: [
+        { choice: [leaf('cLocPrestacao'), leaf('cPaisPrestacao')], optional: false },
+        { name: 'comExt', min: 0, max: 1, type: 'T', items: [leaf('nDUE')] }
+      ]
+    }
+    const wrapper = render(node, reactive({ serv: { cLocPrestacao: '' } }), 'es-LA')
+    expect(wrapper.find('legend').text()).toBe('Servicio prestado')
+    expect(wrapper.findAll('option').map((o) => o.text())).toEqual([
+      'Municipio de la prestación (código IBGE)', 'País de la prestación (código ISO)'
+    ])
+    expect(wrapper.find('.dps-include').text()).toContain('Comercio exterior')
+  })
+
+  it('falls back to the element name when there is no label', () => {
+    const wrapper = render(leaf('xNovoCampo'), reactive({ xNovoCampo: '' }))
+    expect(wrapper.find('.field-label').text()).toBe('xNovoCampo')
+    expect(wrapper.find('.field-hint').exists()).toBe(false)
   })
 })

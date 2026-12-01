@@ -58,8 +58,8 @@ legend { font-weight: 600; padding: 0 0.25rem; }
 .total { font-size: 1.1rem; font-weight: 600; margin: 0; }
 
 .dps-group, .dps-choice { background: var(--bg); }
-.dps-include { display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.9rem; }
-.dps-field .field-label, .dps-group > legend, .dps-choice option { font-family: var(--font-mono); }
+.dps-include { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+.field-hint { font-size: 0.8rem; color: var(--text-muted); line-height: 1.35; }
 .dps-repeated-item { display: flex; gap: 0.5rem; }
 
 @media (max-width: 40rem) {

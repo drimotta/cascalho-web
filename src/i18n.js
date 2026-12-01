@@ -3,6 +3,10 @@ import { createI18n } from 'vue-i18n'
 import ptBR from './locales/pt-BR.json'
 import enUS from './locales/en-US.json'
 import esLA from './locales/es-LA.json'
+// Labels of the DPS fields by XSD element name, kept apart for their size.
+import dpsPtBR from './locales/dps/pt-BR.json'
+import dpsEnUS from './locales/dps/en-US.json'
+import dpsEsLA from './locales/dps/es-LA.json'
 
 export const LOCALES = ['pt-BR', 'en-US', 'es-LA']
 const KEY = 'cascalho-locale'
@@ -12,7 +16,11 @@ export function createAppI18n(locale) {
     legacy: false,
     locale,
     fallbackLocale: 'pt-BR',
-    messages: { 'pt-BR': ptBR, 'en-US': enUS, 'es-LA': esLA }
+    messages: {
+      'pt-BR': { ...ptBR, dps_fields: dpsPtBR },
+      'en-US': { ...enUS, dps_fields: dpsEnUS },
+      'es-LA': { ...esLA, dps_fields: dpsEsLA }
+    }
   })
 }
 
