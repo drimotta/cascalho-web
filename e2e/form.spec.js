@@ -56,6 +56,13 @@ test('imports an earlier NFS-e XML: new identity and payer, amount and DPS field
   await expect(page.locator('input[name="serv/comExt/tpMoeda"]')).toHaveValue('840')
   await expect(page.locator('select[name="serv/comExt/mdPrestacao"]')).toHaveValue('4')
   await expect(page.locator('input[name=competence]')).toHaveValue('')
+  // With only the competence left to choose, its DPS builds and libnfse
+  // validates it.
+  await page.locator('input[name=competence]').fill('2026-11-01')
+  await page.locator('button.preview').click()
+  await expect(page.locator('.form-error, .field-error')).toHaveCount(0)
+  await expect(page.locator('.modal')).toContainText('Acme Widgets LLC')
+  await page.locator('.modal button.cancel').click()
 })
 
 // A domestic sale: a Brazilian company paying, the ISSQN due here, not
