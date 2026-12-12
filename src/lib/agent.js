@@ -78,6 +78,9 @@ export function createAgent({ base = AGENT_URL, fetch = globalThis.fetch.bind(gl
     // {environment, municipality, c_trib_nac, c_trib_mun, date, cnpj}
     municipalRate: (query) => paired('POST', '/v1/municipal_rate', query),
     // {environment, municipality, c_trib_nac, date, cnpj}
-    municipalCodes: (query) => paired('POST', '/v1/municipal_codes', query)
+    municipalCodes: (query) => paired('POST', '/v1/municipal_codes', query),
+    // {environment, chave_acesso, cnpj}: the DANFSe's base64 PDF, fetched
+    // again when issue or settle could not
+    danfse: (query) => paired('POST', '/v1/danfse', query).then((b) => b.pdf_b64)
   }
 }

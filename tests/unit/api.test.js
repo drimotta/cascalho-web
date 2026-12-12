@@ -23,6 +23,16 @@ describe('api', () => {
     expect(JSON.parse(init.body)).toEqual({ name: 'Example' })
   })
 
+  it('puts JSON too', async () => {
+    const fetch = respond(200, { fiscal_statement: { id: 7 } })
+    vi.stubGlobal('fetch', fetch)
+    await api.put('/fiscal_statements/7/danfse', { danfse_pdf_b64: 'UERG' })
+    const [url, init] = fetch.mock.calls[0]
+    expect(url).toBe('/api/fiscal_statements/7/danfse')
+    expect(init.method).toBe('PUT')
+    expect(JSON.parse(init.body)).toEqual({ danfse_pdf_b64: 'UERG' })
+  })
+
   it('turns an error body into an ApiError with its fields', async () => {
     vi.stubGlobal('fetch', respond(422, {
       error: { code: 'invalid', message: 'Check the fields.', fields: { amount: [{ code: 'required', message: 'Required.' }] } }

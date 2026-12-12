@@ -97,4 +97,14 @@ describe('agent', () => {
     expect(url).toBe('http://127.0.0.1:1917/v1/municipal_rate')
     expect(JSON.parse(init.body)).toEqual(query)
   })
+
+  it('fetches an NFS-e\'s DANFSe again, with the card', async () => {
+    store.setItem('nfse-agent-token', 'T1')
+    fetch.mockResolvedValueOnce(reply(200, { paired: true })).mockResolvedValueOnce(reply(200, { pdf_b64: 'UERG' }))
+    const query = { environment: 'staging', chave_acesso: '3'.repeat(50), cnpj: '12345678000195' }
+    expect(await agent.danfse(query)).toBe('UERG')
+    const [url, init] = fetch.mock.calls[1]
+    expect(url).toBe('http://127.0.0.1:1917/v1/danfse')
+    expect(JSON.parse(init.body)).toEqual(query)
+  })
 })

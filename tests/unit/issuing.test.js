@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vitest'
-import { issue, recover, settle } from '../../src/lib/issuing.js'
+import { fetchDanfse, issue, recover, settle } from '../../src/lib/issuing.js'
 import { AgentError } from '../../src/lib/agent.js'
 import { ApiError } from '../../src/lib/api.js'
 
@@ -95,5 +95,17 @@ describe('recovering after a closed tab', () => {
     api.post.mockRejectedValue(new ApiError(409, 'already_settled', 'x'))
     await recover({ api, agent })
     expect(agent.forget).toHaveBeenCalledWith('DPS1')
+  })
+})
+
+describe('fetching a DANFSe again', () => {
+  it('asks the agent for it and stores it with the statement', async () => {
+    const authorized = { id: 7, environment: 'staging', chave_acesso: '3'.repeat(50), status: 'authorized', danfse: false }
+    const api = { put: vi.fn().mockResolvedValue({ fiscal_statement: { ...authorized, danfse: true } }) }
+    const agent = { danfse: vi.fn().mockResolvedValue('UERG') }
+    const saved = await fetchDanfse({ api, agent, statement: authorized, cnpj: '12345678000195' })
+    expect(agent.danfse).toHaveBeenCalledWith({ environment: 'staging', chave_acesso: '3'.repeat(50), cnpj: '12345678000195' })
+    expect(api.put).toHaveBeenCalledWith('/fiscal_statements/7/danfse', { danfse_pdf_b64: 'UERG' })
+    expect(saved.danfse).toBe(true)
   })
 })

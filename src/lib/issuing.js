@@ -71,3 +71,19 @@ export async function recover({ api, agent }) {
   }
   return recorded
 }
+
+/**
+ * Fetches an authorized statement's DANFSe through the agent and stores it
+ * on the server, for when the agent could not fetch it with the NFS-e.
+ *
+ * @param {object} args
+ * @param {object} args.api the server API
+ * @param {object} args.agent the agent client
+ * @param {object} args.statement an authorized statement: id, environment, chave_acesso
+ * @param {string} [args.cnpj] the identity's CNPJ, to preselect its certificate
+ * @returns {Promise<object>} the statement as the server now has it (danfse true)
+ */
+export async function fetchDanfse({ api, agent, statement, cnpj }) {
+  const pdf = await agent.danfse({ environment: statement.environment, chave_acesso: statement.chave_acesso, cnpj })
+  return (await api.put(`/fiscal_statements/${statement.id}/danfse`, { danfse_pdf_b64: pdf })).fiscal_statement
+}
