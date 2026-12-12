@@ -163,6 +163,8 @@
     "pending": "A NFS-e {dps} desta identidade tem resultado desconhecido.",
     "recovered": "Resultados recuperados do agente: {list}.",
     "danfse": "Baixar DANFSe",
+    "danfse_missing": "Não foi possível buscar o DANFSe junto com a NFS-e. A NFS-e vale sem ele.",
+    "fetch_danfse": "Buscar DANFSe",
     "errors": {
       "agent_not_running": "O agente não está rodando neste computador. Abra o nfse-agent e tente de novo.",
       "pin": "PIN incorreto.",

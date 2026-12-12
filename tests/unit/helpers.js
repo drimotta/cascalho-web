@@ -20,7 +20,7 @@ export function fakeApi(routes = {}) {
     if (value instanceof ApiError) throw value
     return structuredClone(value)
   })
-  return { get: handler('GET'), post: handler('POST'), patch: handler('PATCH'), delete: handler('DELETE') }
+  return { get: handler('GET'), post: handler('POST'), put: handler('PUT'), patch: handler('PATCH'), delete: handler('DELETE') }
 }
 
 export async function mountView(component, { path = '/', props = {} } = {}) {
