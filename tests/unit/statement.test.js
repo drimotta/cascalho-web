@@ -6,7 +6,7 @@ import { fakeApi, flushPromises, identity, mountView, payer } from './helpers.js
 
 const services = vi.hoisted(() => ({ api: null, agent: { name: 'agent' } }))
 vi.mock('../../src/services.js', () => services)
-const issuing = vi.hoisted(() => ({ issue: null, settle: null, recover: null }))
+const issuing = vi.hoisted(() => ({ issue: null, settle: null, recover: null, fetchDanfse: null }))
 vi.mock('../../src/lib/issuing.js', () => issuing)
 
 import StatementNewView from '../../src/views/StatementNewView.vue'
@@ -288,7 +288,7 @@ describe('a new NFS-e', () => {
   })
 
   it('issues through the agent and shows the key and the DANFSe', async () => {
-    issuing.issue = vi.fn().mockResolvedValue({ outcome: 'authorized', messages: [], statement: { ...built, status: 'authorized', chave_acesso: 'KEY1' } })
+    issuing.issue = vi.fn().mockResolvedValue({ outcome: 'authorized', messages: [], statement: { ...built, status: 'authorized', chave_acesso: 'KEY1', danfse: true } })
     const { wrapper } = await mountView(StatementNewView)
     await fillAndPreview(wrapper)
     await wrapper.find('.modal button.submit').trigger('click')
@@ -296,6 +296,21 @@ describe('a new NFS-e', () => {
     expect(issuing.issue).toHaveBeenCalledWith({ api: services.api, agent: services.agent, statement: built })
     expect(wrapper.text()).toContain('NFS-e issued: key KEY1.')
     expect(wrapper.find('a.danfse').attributes('href')).toBe('/api/fiscal_statements/7/danfse')
+  })
+
+  it('offers to fetch a DANFSe the agent could not, with the identity\'s certificate', async () => {
+    const authorized = { ...built, status: 'authorized', chave_acesso: 'KEY1', danfse: false }
+    issuing.issue = vi.fn().mockResolvedValue({ outcome: 'authorized', messages: [], statement: authorized })
+    issuing.fetchDanfse = vi.fn().mockResolvedValue({ ...authorized, danfse: true })
+    const { wrapper } = await mountView(StatementNewView)
+    await fillAndPreview(wrapper)
+    await wrapper.find('.modal button.submit').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('a.danfse').exists()).toBe(false)
+    await wrapper.find('button.fetch-danfse').trigger('click')
+    await flushPromises()
+    expect(issuing.fetchDanfse).toHaveBeenCalledWith({ api: services.api, agent: services.agent, statement: authorized, cnpj: '12345678000195' })
+    expect(wrapper.find('a.danfse').exists()).toBe(true)
   })
 
   for (const [code, message] of [

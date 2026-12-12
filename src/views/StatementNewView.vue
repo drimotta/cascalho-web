@@ -14,6 +14,7 @@ import { ruleState } from '../lib/dps-rules.js'
 import { checkMunicipalCode, findMunicipalCodes, municipalServiceCodes } from '../lib/municipal-codes.js'
 import { toDecimal } from '../lib/money.js'
 import { useDirectory } from '../stores/directory.js'
+import DanfseLink from '../components/DanfseLink.vue'
 import DpsElement from '../components/DpsElement.vue'
 import EntityPicker from '../components/EntityPicker.vue'
 import FormField from '../components/FormField.vue'
@@ -234,7 +235,7 @@ const lookUp = () => run(settle, result.value.statement)
     <div v-if="result" class="notice outcome" :class="result.outcome">
       <template v-if="result.outcome === 'authorized'">
         <p>{{ t('statement.outcomes.authorized', { key: result.statement.chave_acesso }) }}</p>
-        <a class="danfse" :href="`/api/fiscal_statements/${result.statement.id}/danfse`">{{ t('statement.danfse') }}</a>
+        <DanfseLink :statement="result.statement" :cnpj="cnpj()" @fetched="(saved) => { result.statement = saved }" />
       </template>
       <template v-else-if="result.outcome === 'rejected'">
         <p>{{ t('statement.outcomes.rejected') }}</p>

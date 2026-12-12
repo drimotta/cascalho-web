@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { api } from '../services.js'
 import { useDirectory } from '../stores/directory.js'
 import { formatMoney } from '../lib/money.js'
+import DanfseLink from '../components/DanfseLink.vue'
 import ModalDialog from '../components/ModalDialog.vue'
 
 const STATUSES = ['complete', 'missing_invoice', 'missing_nfse']
@@ -33,6 +34,8 @@ async function load() {
 onMounted(() => Promise.all([directory.load(), load()]))
 watch(filters, load)
 
+// The identity's CNPJ, so the agent preselects its certificate.
+const cnpjOf = (identity) => directory.identities.find((i) => i.id === identity?.id)?.document?.replace(/\D/g, '') || undefined
 const money = (invoice) => formatMoney(invoice.total_cents, invoice.currency, locale.value)
 const missing = (payment) => payment.status !== 'complete'
 
@@ -150,7 +153,7 @@ async function combine() {
         <ul v-if="details.fiscal_statement.messages?.length" class="messages">
           <li v-for="m in details.fiscal_statement.messages" :key="m">{{ m }}</li>
         </ul>
-        <a v-if="details.fiscal_statement.status === 'authorized'" class="danfse" :href="`/api/fiscal_statements/${details.fiscal_statement.id}/danfse`">{{ t('statement.danfse') }}</a>
+        <DanfseLink :statement="details.fiscal_statement" :cnpj="cnpjOf(details.identity)" @fetched="details.fiscal_statement.danfse = true" />
       </section>
     </ModalDialog>
 

@@ -23,6 +23,7 @@ describe('the payments', () => {
       'GET /payers': { payers: [payer(5, 'Example Corp'), payer(6, 'Someone else')] },
       'GET /payments': (query) => { queries.push(query); return { payments: [lone, half, other] } },
       'GET /payments/10': { payment: { ...lone, invoice: { ...lone.invoice, items: [{ description: 'Consulting', unit_price_cents: 550000, quantity: 1, discount_cents: 0 }] } } },
+      'GET /payments/11': { payment: { ...half, fiscal_statement: { ...half.fiscal_statement, environment: 'staging', chave_acesso: 'KEY1', danfse: false } } },
       'POST /payments/10/combine': { payment: { ...lone, status: 'complete', fiscal_statement: half.fiscal_statement } }
     })
   })
@@ -52,6 +53,20 @@ describe('the payments', () => {
     await flushPromises()
     expect(wrapper.find('.modal').text()).toContain('Consulting')
     expect(wrapper.find('.modal a.download').attributes('href')).toBe('/api/invoices/3/pdf')
+  })
+
+  it('offers to fetch a DANFSe the agent could not', async () => {
+    services.agent = { danfse: vi.fn().mockResolvedValue('UERG') }
+    services.api.put = vi.fn().mockResolvedValue({ fiscal_statement: { id: 4, status: 'authorized', danfse: true } })
+    const { wrapper } = await mountView(PaymentsView)
+    await wrapper.findAll('tbody tr')[1].find('button.details').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.modal a.danfse').exists()).toBe(false)
+    await wrapper.find('.modal button.fetch-danfse').trigger('click')
+    await flushPromises()
+    expect(services.agent.danfse).toHaveBeenCalledWith({ environment: 'staging', chave_acesso: 'KEY1', cnpj: '12345678000195' })
+    expect(services.api.put).toHaveBeenCalledWith('/fiscal_statements/4/danfse', { danfse_pdf_b64: 'UERG' })
+    expect(wrapper.find('.modal a.danfse').attributes('href')).toBe('/api/fiscal_statements/4/danfse')
   })
 
   it('combines a half with another half of the same parties', async () => {
