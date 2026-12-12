@@ -7,6 +7,7 @@ import { computed, onMounted, provide, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { agent, api } from '../services.js'
 import { issue, recover, settle } from '../lib/issuing.js'
+import { failureMessage } from '../lib/agent-messages.js'
 import { contentOf, formTree, initialValues, valuesFrom } from '../lib/dps.js'
 import { layout } from '../lib/layout.js'
 import { ruleState } from '../lib/dps-rules.js'
@@ -18,7 +19,6 @@ import EntityPicker from '../components/EntityPicker.vue'
 import FormField from '../components/FormField.vue'
 import ModalDialog from '../components/ModalDialog.vue'
 
-const AGENT_ERRORS = ['agent_not_running', 'pin', 'pin_locked', 'certificate_mismatch', 'token', 'cancelled', 'network']
 const { t, locale } = useI18n()
 const directory = useDirectory()
 
@@ -201,11 +201,6 @@ async function cancel() {
   built.value = null
 }
 
-function agentMessage(e) {
-  if (AGENT_ERRORS.includes(e.code)) return t(`statement.errors.${e.code}`)
-  return t('statement.errors.other', { message: e.message || e.code })
-}
-
 async function run(step, statement) {
   signing.value = true
   agentError.value = null
@@ -215,7 +210,7 @@ async function run(step, statement) {
     built.value = null
     pending.value = null
   } catch (e) {
-    agentError.value = e.status !== undefined ? e.message : agentMessage(e)
+    agentError.value = failureMessage(t, e)
   } finally {
     signing.value = false
   }
